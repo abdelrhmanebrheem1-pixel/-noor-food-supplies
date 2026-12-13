@@ -66,6 +66,20 @@ function route(){
   app.oninput=null;const [r,id]=location.hash.slice(1).split('/');scrollTo(0,0);
   if(r==='p')detail(P(id));else if(r==='c')search(id);else if(r==='search')search();else if(r==='cats')app.innerHTML=cats();else if(r==='cart')viewCart();
   else if(r==='mine')app.innerHTML='<h2>طلباتي من هذا الجهاز</h2>'+(load('mine').map(o=>`<div class="box">${esc(o.no)} — ${money(o.total)}</div>`).join('')||'<p>لا توجد طلبات بعد.</p>');
-  else{const h=D.settings.hero,l=D.products;app.innerHTML=`<a href="#search"><input class="wide" placeholder="⌕ ابحث عن منتج" readonly></a><div class="hero">${h?`<img src="${h}" alt="نور">`:''}</div>${sec('عروض اليوم',l.filter(p=>p.sale_price))}${cats()}${sec('الأكثر مبيعًا',l.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold).slice(0,8))}${sec('أحدث المنتجات',l.slice(0,8))}${sec('منتجاتنا المميزة',l.filter(p=>p.featured))}<h2>لماذا تختار نور؟</h2><div class="box">وزن دقيق بالجرام، وسعر واضح قبل الطلب، ودفع عند الاستلام.</div>`}
+  else{
+    const h=D.settings.hero,l=D.products,s=D.settings;
+    app.innerHTML=`
+      <section class="welcome-strip"><span>أهلاً بك في نور</span><b>جودة تختارها… وسعر يناسبك</b><span>المجمدات • العطارة • المواد الغذائية</span></section>
+      <a class="search-entry" href="#search"><span>⌕</span><input class="wide" placeholder="ابحث عن منتجك المفضل" readonly><b>بحث</b></a>
+      <div class="hero-wrap"><div class="hero-copy"><span class="eyebrow">NOOR FOOD SUPPLIES</span><h1>كل احتياجاتك الغذائية<br>في مكان واحد</h1><p>منتجات متنوعة من المجمدات والعطارة والمواد الغذائية، مع أسعار واضحة وطلب سهل.</p><div class="hero-actions"><a class="btn" href="#search">تسوق المنتجات</a><a class="hero-link" href="#cats">اكتشف الأقسام ←</a></div></div><div class="hero">${h?`<img src="${h}" alt="نور للمجمدات والعطارة والمواد الغذائية">`:'<div class="hero-placeholder"><span>نور</span><small>NOOR FOOD SUPPLIES</small></div>'}</div></div>
+      <div class="trust-row"><div><b>✓</b><span>اختيارات متنوعة</span></div><div><b>⚖</b><span>وزن وسعر واضح</span></div><div><b>⌂</b><span>طلب وتوصيل</span></div><div><b>₤</b><span>الدفع عند الاستلام</span></div></div>
+      ${sec('عروض مميزة',l.filter(p=>p.sale_price))}
+      <section class="category-section" id="home-categories"><div class="section-kicker">تسوق حسب احتياجك</div>${cats()}</section>
+      ${sec('الأكثر طلباً',l.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold).slice(0,8))}
+      ${sec('وصل حديثاً',l.slice(0,8))}
+      ${sec('اختيارات نور المميزة',l.filter(p=>p.featured))}
+      <section class="why-section"><div class="section-kicker">تجربة شراء أسهل</div><h2>لماذا تختار نور؟</h2><div class="why-grid"><article><b>01</b><h3>تنوع يلبي احتياجك</h3><p>مجمدات وعطارة ومواد غذائية في مكان واحد.</p></article><article><b>02</b><h3>سعر واضح</h3><p>تعرف سعر المنتج والكمية قبل تأكيد الطلب.</p></article><article><b>03</b><h3>طلب بسيط</h3><p>أضف المنتجات للسلة وسجل بيانات التوصيل بسهولة.</p></article><article><b>04</b><h3>الدفع عند الاستلام</h3><p>اطلب الآن وادفع عند استلام طلبك.</p></article></div></section>
+      <section class="about-panel"><div><span class="section-kicker">من نحن</span><h2>نور… اختيارك اليومي للمنتجات الغذائية</h2><p>${esc(s.about||'نوفر لك مجموعة متنوعة من المجمدات والعطارة والمواد الغذائية لتجد احتياجاتك بسهولة.')}</p><p>${esc(s.delivery||'اطلب بسهولة وتابع طلبك من خلال الموقع.')}</p><a class="btn" href="#search">ابدأ التسوق</a></div><div class="about-mark">NOOR<br><small>FOOD SUPPLIES</small></div></section>`;
+  }
 }
 fetch('/api/store').then(r=>r.ok?r.json():Promise.reject()).then(d=>{D=d;const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<h3 style="color:var(--au)">خدمة العملاء</h3><p>${esc(s.about)}</p><p>${esc(s.phone)}<br>${esc(s.address)}<br>${esc(s.delivery)}</p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
