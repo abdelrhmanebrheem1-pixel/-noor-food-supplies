@@ -108,6 +108,6 @@ async function api(req,env,url){
 }
 export default{async fetch(req,env){
   const url=new URL(req.url);
-  if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
+  if(!url.pathname.startsWith('/api/')){if(url.pathname==='/admin')url.pathname='/admin.html';return env.ASSETS.fetch(new Request(url,req));}
   try{return await api(req,env,url)}catch(e){if(!(e instanceof Bad))console.error(e);return json({error:e instanceof Bad?e.message:'حدث خطأ، حاول مرة أخرى'},e.s||500)}
 }};
