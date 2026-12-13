@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600&family=Tajawal:wght@400;500;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
 :root{--g:#0f3d2e;--e:#12805c;--i:#fbf8ef;--au:#c9a44c;--n:#eef1ee}
-*{box-sizing:border-box}body{margin:0;background:var(--i);color:#17261f;font:500 16px/1.7 Tajawal,sans-serif;padding-bottom:80px}
-h1,h2,h3{font-family:'Reem Kufi',Tajawal,sans-serif;color:var(--g);margin:.5em 0}a{color:inherit;text-decoration:none}
+*{box-sizing:border-box}body{margin:0;background:var(--i);color:#17261f;font:500 16px/1.8 Cairo,sans-serif;padding-bottom:80px}
+h1,h2,h3{font-family:'Cairo',sans-serif;color:var(--g);margin:.5em 0}a{color:inherit;text-decoration:none}
 header{background:var(--g);color:var(--i);padding:12px 16px;border-bottom:3px solid var(--au);display:flex;justify-content:space-between;align-items:center}
-header b{font:600 26px 'Reem Kufi'}main{max-width:1100px;margin:auto;padding:12px}
+header b{font:800 26px 'Cairo'}main{max-width:1100px;margin:auto;padding:12px}
 input,select,textarea,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cfd8d2;background:#fff;color:inherit;max-width:100%}
 .wide,label input,label select,label textarea{width:100%}label{display:block;margin:8px 0}
 button,.btn{background:var(--e);color:#fff;border:0;cursor:pointer;border-radius:10px;padding:10px 16px}button.alt{background:var(--n);color:var(--g)}button:disabled{opacity:.5}
@@ -15,7 +15,7 @@ button,.btn{background:var(--e);color:#fff;border:0;cursor:pointer;border-radius
 .chips{display:flex;gap:8px;overflow:auto;padding:6px 0}.chips>*{white-space:nowrap;background:#fff;border:1px solid var(--au);border-radius:99px;padding:6px 14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input[type=number]{width:120px;text-align:center}
 .box{background:#fff;border-radius:14px;padding:14px;margin:10px 0;border:1px solid #e3e8e4}
-.scale{background:var(--g);color:var(--au);font:600 30px 'Reem Kufi';text-align:center;border-radius:14px;padding:12px}
+.scale{background:var(--g);color:var(--au);font:800 30px 'Cairo';text-align:center;border-radius:14px;padding:12px}
 nav{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--au);display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:2}
 footer{background:var(--g);color:var(--i);padding:24px 16px;margin-top:30px;text-align:center}
 
@@ -95,11 +95,11 @@ footer{background:linear-gradient(145deg,#092f25,#061f19);border-top:3px solid v
 .hero-wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:24px;align-items:center;padding:24px;border-radius:28px;background:radial-gradient(circle at 10% 10%,#1b6549,#092f25 68%);color:#fff;overflow:hidden;box-shadow:0 18px 42px #092f2520}
 .hero-copy{padding:10px 4px}.hero-copy .eyebrow{color:#e4ca83;font-size:12px;letter-spacing:2px;font-weight:800}.hero-copy h1{color:#fff;font-size:clamp(27px,4vw,45px);line-height:1.35;margin:12px 0}.hero-copy p{color:#e0e9e2;max-width:470px}.hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}.hero-actions .btn{background:linear-gradient(135deg,#d5b66b,#a8873f);color:#132d22;box-shadow:none}.hero-link{color:#f3e4bd;font-weight:800}
 .hero-wrap .hero{margin:0;min-height:220px;aspect-ratio:16/10;max-height:390px;border-radius:22px;background:#164d38;border:1px solid #e1c77b88}
-.hero-wrap .hero img{object-fit:cover}.hero-placeholder{height:100%;display:grid;align-content:center;justify-items:center;color:#f1d99b}.hero-placeholder span{font:600 70px 'Reem Kufi'}.hero-placeholder small{letter-spacing:4px}
+.hero-wrap .hero img{object-fit:cover}.hero-placeholder{height:100%;display:grid;align-content:center;justify-items:center;color:#f1d99b}.hero-placeholder span{font:800 70px 'Cairo'}.hero-placeholder small{letter-spacing:4px}
 .trust-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 28px}.trust-row>div{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 8px;background:#fff;border:1px solid var(--line);border-radius:14px;color:#365544;font-weight:800;font-size:13px}.trust-row b{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#edf3e8;color:#967638;font-size:17px}
 .section-kicker{color:#a08442;font-weight:900;font-size:12px;letter-spacing:.5px}
 .why-section{margin:34px 0;padding:24px;border-radius:24px;background:#f0f4ee;border:1px solid #dfe8dd}.why-section h2{margin-top:4px}.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.why-grid article{padding:17px;background:#fff;border:1px solid #e0e9e1;border-radius:17px}.why-grid article>b{color:#b3934c;font-size:13px}.why-grid h3{font-size:16px;margin:7px 0}.why-grid p{font-size:13px;color:var(--muted);margin:0}
-.about-panel{display:grid;grid-template-columns:1fr 220px;gap:20px;align-items:center;margin:30px 0;padding:28px;border-radius:24px;background:linear-gradient(120deg,#092f25,#104b36);color:#fff;border:1px solid #c5a45d66}.about-panel h2{color:#fff;margin:6px 0 12px}.about-panel h2:after{display:none}.about-panel p{color:#e0e9e2}.about-panel .btn{display:inline-block;background:#d1b36c;color:#102d21;box-shadow:none;margin-top:8px}.about-mark{text-align:center;padding:28px 12px;border:1px solid #c5a45d88;border-radius:22px;color:#f2d99d;font:600 33px 'Reem Kufi';letter-spacing:2px}.about-mark small{font:800 9px Tajawal;letter-spacing:3px}
+.about-panel{display:grid;grid-template-columns:1fr 220px;gap:20px;align-items:center;margin:30px 0;padding:28px;border-radius:24px;background:linear-gradient(120deg,#092f25,#104b36);color:#fff;border:1px solid #c5a45d66}.about-panel h2{color:#fff;margin:6px 0 12px}.about-panel h2:after{display:none}.about-panel p{color:#e0e9e2}.about-panel .btn{display:inline-block;background:#d1b36c;color:#102d21;box-shadow:none;margin-top:8px}.about-mark{text-align:center;padding:28px 12px;border:1px solid #c5a45d88;border-radius:22px;color:#f2d99d;font:800 33px 'Cairo';letter-spacing:2px}.about-mark small{font:800 9px Cairo;letter-spacing:3px}
 html.admin body{background:#f4f1e9;padding-bottom:100px}
 .admin header{min-height:70px}
 .admin header>b{font-size:21px;color:#f6edda}
