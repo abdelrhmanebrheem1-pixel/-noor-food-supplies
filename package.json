@@ -1,1 +1,15 @@
-{"name":"noor-food-supplies","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy","db:local":"wrangler d1 execute noor-db --local --file=schema.sql","db:remote":"wrangler d1 execute noor-db --remote --file=schema.sql","test":"node --test"},"devDependencies":{"wrangler":"^4.0.0"}}
+{
+  "name": "noor-food-supplies",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute noor-food-supplies --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute noor-food-supplies --remote --file=schema.sql",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
