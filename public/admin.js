@@ -1,0 +1,37 @@
+import {money,fmtQty} from './pricing.js';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S,A,tab='الإحصائيات';
+async function call(u,method='GET',body){const r=await fetch('/api/'+u,{method,headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)}),d=await r.json();if(!r.ok){if(r.status===401&&u!=='admin/login')login();throw Error(d.error)}return d}
+const run=async f=>{try{await f()}catch(e){alert(e.message)}};
+function login(){$('#tabs').innerHTML='';app.innerHTML='<form class="box"><label>كلمة المرور<input type="password" required></label><button>دخول</button></form>';$('form').onsubmit=e=>{e.preventDefault();run(async()=>{await call('admin/login','POST',{password:$('input').value});await refresh()})}}
+async function refresh(){A=await call('admin/data');S=await call('store');draw()}
+// ضغط الصورة داخل المتصفح دون قص
+async function upload(file){const b=await createImageBitmap(file);let max=1600,q=.86,d;do{const k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);d=c.toDataURL('image/webp',q);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',q);max*=.85;q-=.03}while(d.length>9e5);return(await call('admin/upload','POST',{data:d})).url}
+const cash=['price','sale_price'];
+function form(kind,x={}){
+  const p=kind==='products',set=kind==='settings';
+  const f=set?{hero:'صورة الواجهة',phone:'الهاتف',whatsapp:'واتساب (بكود الدولة 20…)',address:'العنوان',about:'نبذة المتجر',delivery:'معلومات التوصيل'}:p?{name:'الاسم',description:'الوصف',category_id:'القسم',sale_type:'طريقة البيع',unit_label:'الوحدة (قطعة/عبوة/كرتونة)',price:'السعر بالجنيه (للكيلو في الوزن)',sale_price:'سعر العرض (0 بدون)',min_qty:'أقل كمية (جرام أو عدد)',max_qty:'أقصى كمية',step:'خطوة الزيادة',image:'الصورة',available:'متوفر',featured:'مميز'}:{name:'اسم القسم',sort:'الترتيب',image:'الصورة'};
+  const field=k=>{const v=x[k]??'';
+    if(k==='image'||k==='hero')return`<input type="file" accept="image/*" data-img="${k}"><input type="hidden" name="${k}" value="${esc(v)}">`;
+    if(k==='category_id')return`<select name="${k}">${S.categories.map(c=>`<option value="${c.id}" ${c.id==v?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
+    if(k==='sale_type')return`<select name="${k}"><option value="unit">بالقطعة/العبوة/الكرتونة</option><option value="weight" ${v==='weight'?'selected':''}>بالوزن (جرام/كيلو)</option></select>`;
+    if(k==='available'||k==='featured')return`<input type="checkbox" name="${k}" ${(x.id?v:k==='available')?'checked':''} style="width:auto">`;
+    return`<input name="${k}" value="${esc(cash.includes(k)&&v!==''?v/100:v)}" ${[...cash,'sort','min_qty','max_qty','step'].includes(k)?'type="number" step="any"':''}>`};
+  app.innerHTML=`<form class="box">${Object.entries(f).map(([k,l])=>`<label>${l}${field(k)}</label>`).join('')}<button>حفظ</button></form>`;
+  app.querySelectorAll('[data-img]').forEach(i=>i.onchange=()=>run(async()=>{const b=$('form button');b.disabled=true;try{$(`[name=${i.dataset.img}]`).value=await upload(i.files[0])}finally{b.disabled=false}}));
+  $('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));cash.forEach(k=>k in d&&(d[k]=Math.round(d[k]*100)));
+    run(async()=>{await call('admin/'+kind+(x.id?'/'+x.id:''),set||x.id?'PUT':'POST',d);await refresh();alert('تم الحفظ')})};
+}
+function list(kind){const l=S[kind];app.innerHTML=`<button id="new">إضافة</button>${l.map((x,i)=>`<div class="box row"><b>${esc(x.name)}</b><button class="alt" data-e="${i}">تعديل</button><button class="alt" data-x="${x.id}">حذف</button></div>`).join('')}`;
+  $('#new').onclick=()=>form(kind);app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>form(kind,l[b.dataset.e]));
+  app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>confirm('تأكيد الحذف؟')&&run(async()=>{await call(`admin/${kind}/${b.dataset.x}`,'DELETE');await refresh()}))}
+const views={
+  'الإحصائيات':()=>app.innerHTML=`<div class="grid">${[['الطلبات',A.stats.orders],['طلبات جديدة',A.stats.fresh],['مبيعات مسلّمة',money(A.stats.sales)]].map(([a,b])=>`<div class="box">${a}<p class="scale">${b}</p></div>`).join('')}</div>`,
+  'الطلبات':()=>{app.innerHTML=A.orders.map(o=>`<div class="box"><b>${o.no}</b> | ${o.created} UTC<p>${esc(o.name)} — ${esc(o.phone)} — واتساب ${esc(o.whatsapp)}<br>${esc(o.gov)}، ${esc(o.city)}، ${esc(o.address)}<br>${esc(o.notes)}</p>${o.items.map(i=>`<div>${esc(i.name)}: ${fmtQty(i,i.qty)} × ${money(i.price)} = ${money(i.total)}</div>`).join('')}<p class="price">${money(o.total)}</p><select data-o="${o.no}">${A.statuses.map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></div>`).join('')||'<p>لا توجد طلبات بعد.</p>';app.querySelectorAll('[data-o]').forEach(s=>s.onchange=()=>run(async()=>{await call('admin/orders/'+s.dataset.o,'PUT',{status:s.value});await refresh()}))},
+  'المنتجات والعروض':()=>list('products'),'الأقسام':()=>list('categories'),
+  'العملاء':()=>app.innerHTML=A.customers.map(c=>`<div class="box">${esc(c.name)} — ${esc(c.phone)} — ${c.n} طلب — ${money(c.total)}</div>`).join('')||'<p>لا يوجد عملاء بعد.</p>',
+  'الإعدادات':()=>form('settings',{...S.settings})
+};
+function draw(){$('#tabs').innerHTML=Object.keys(views).map(t=>`<button class="alt">${t}</button>`).join('');document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.textContent;views[tab]()});views[tab]()}
+refresh().catch(e=>{login();if(e.message!=='سجّل الدخول')alert(e.message)});
