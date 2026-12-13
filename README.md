@@ -13,11 +13,11 @@
 4. المتجر على الصفحة الرئيسية ولوحة الإدارة على `/admin`.
 
 ## النشر على Cloudflare
-- قاعدة D1 المرتبطة في `wrangler.toml` اسمها `noor-food-supplies`.
-- معرّف قاعدة البيانات مضبوط بالفعل في `wrangler.toml`.
-- نفّذ `npm run db:remote` عند الحاجة لإعادة تطبيق المخطط (الجداول تستخدم IF NOT EXISTS).
+- المستودع مرتبط بـ Cloudflare Workers Builds، وفرع الإنتاج هو `main`.
+- لا يحتاج المشروع إلى أمر Build منفصل؛ أمر النشر هو `npx wrangler deploy` من جذر المستودع.
+- قاعدة D1 المرتبطة في `wrangler.toml` اسمها `noor-food-supplies` ومعرّفها مضبوط بالفعل.
 - أضف الأسرار `ADMIN_PASSWORD` و`SESSION_SECRET` إلى Worker Secrets؛ لا تضعهما في GitHub.
-- انشر باستخدام `npm run deploy` أو اربط المستودع بـ Workers Builds.
+- لا تعِد تطبيق `schema.sql` على قاعدة الإنتاج لمجرد نشر تحديث للواجهة؛ قاعدة D1 الحالية تحتوي بيانات المتجر.
 
 ## ملاحظات مهمة
 - الأسعار مخزنة بالقرش والأوزان بالجرام، وحساب إجمالي الطلب يتم على السيرفر.
