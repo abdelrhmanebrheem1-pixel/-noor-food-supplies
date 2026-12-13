@@ -33,5 +33,10 @@ const views={
   'العملاء':()=>app.innerHTML=A.customers.map(c=>`<div class="box">${esc(c.name)} — ${esc(c.phone)} — ${c.n} طلب — ${money(c.total)}</div>`).join('')||'<p>لا يوجد عملاء بعد.</p>',
   'الإعدادات':()=>form('settings',{...S.settings})
 };
-function draw(){$('#tabs').innerHTML=Object.keys(views).map(t=>`<button class="alt">${t}</button>`).join('');document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.textContent;views[tab]()});views[tab]()}
+function draw(){
+  const icons={'الإحصائيات':'▦','الطلبات':'▤','المنتجات والعروض':'▣','الأقسام':'▦','العملاء':'♙','الإعدادات':'⚙'};
+  $('#tabs').innerHTML=Object.keys(views).map(t=>`<button type="button" class="admin-tab ${t===tab?'active':''}" aria-label="${t}"><span>${icons[t]}</span><small>${t}</small></button>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.getAttribute('aria-label');draw();views[tab]()});
+  views[tab]();
+}
 refresh().catch(e=>{login();if(e.message!=='سجّل الدخول')alert(e.message)});
