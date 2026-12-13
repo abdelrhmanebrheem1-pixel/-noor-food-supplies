@@ -4,23 +4,23 @@
 - `src/index.js`: Cloudflare Worker وواجهات API.
 - `public/`: ملفات واجهة المتجر ولوحة الإدارة.
 - `schema.sql`: جداول D1 والبيانات الأولية.
-- `pricing.js`: منطق حساب الأسعار والتحقق من الكميات.
+- `public/pricing.js`: منطق حساب الأسعار والتحقق من الكميات.
 
 ## التشغيل محليًا
 1. `npm install`
-2. انسخ `.dev.vars.example` إلى `.dev.vars` واضبط ADMIN_PASSWORD (10 أحرف على الأقل) وSESSION_SECRET.
+2. انسخ `.dev.vars.example` إلى `.dev.vars` واضبط `ADMIN_PASSWORD` (10 أحرف على الأقل) و`SESSION_SECRET`.
 3. `npm run db:local` ثم `npm run dev`.
 4. المتجر على الصفحة الرئيسية ولوحة الإدارة على `/admin`.
 
 ## النشر على Cloudflare
-1. أنشئ D1 باسم `noor-db` في حساب Cloudflare الصحيح.
-2. ضع معرّف قاعدة البيانات في `wrangler.toml` بدل `REPLACE_WITH_YOUR_D1_ID`.
-3. نفّذ `npm run db:remote` لتجهيز الجداول والبيانات الأولية.
-4. أضف الأسرار `ADMIN_PASSWORD` و`SESSION_SECRET` إلى Worker Secrets (لا تضعهما في GitHub).
-5. انشر باستخدام `npm run deploy` أو اربط GitHub بـ Workers Builds.
+- قاعدة D1 المرتبطة في `wrangler.toml` اسمها `noor-food-supplies`.
+- معرّف قاعدة البيانات مضبوط بالفعل في `wrangler.toml`.
+- نفّذ `npm run db:remote` عند الحاجة لإعادة تطبيق المخطط (الجداول تستخدم IF NOT EXISTS).
+- أضف الأسرار `ADMIN_PASSWORD` و`SESSION_SECRET` إلى Worker Secrets؛ لا تضعهما في GitHub.
+- انشر باستخدام `npm run deploy` أو اربط المستودع بـ Workers Builds.
 
 ## ملاحظات مهمة
 - الأسعار مخزنة بالقرش والأوزان بالجرام، وحساب إجمالي الطلب يتم على السيرفر.
 - صور المنتجات والواجهة تُضغط في المتصفح وتُحفظ داخل D1؛ راقب سعة قاعدة البيانات وحدود الخطة. لا يستخدم المشروع R2.
 - "طلباتي" محفوظة على جهاز العميل فقط.
-- بيانات المنتجات الأولية تجريبية ويجب مراجعة الأسعار قبل استقبال طلبات حقيقية.
+- المنتجات الأولية والأسعار تجريبية ويجب مراجعتها قبل استقبال طلبات حقيقية.
