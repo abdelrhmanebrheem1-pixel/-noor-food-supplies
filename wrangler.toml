@@ -8,5 +8,5 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "noor-db"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_name = "noor-food-supplies"
+database_id = "41f3e30e-4e27-42c3-bb26-edcf8d1284a0"
