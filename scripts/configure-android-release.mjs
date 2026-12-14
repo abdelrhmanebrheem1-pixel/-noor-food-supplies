@@ -16,8 +16,10 @@ if (defaultConfigStart < 0) throw new Error('Could not locate defaultConfig in a
 const defaultConfigEnd = gradle.indexOf('\n    }', defaultConfigStart);
 if (defaultConfigEnd < 0) throw new Error('Could not locate end of defaultConfig');
 let defaultConfig = gradle.slice(defaultConfigStart, defaultConfigEnd);
-defaultConfig = defaultConfig.replace(/versionCode\\s+\\d+/, 'versionCode 2');
-defaultConfig = defaultConfig.replace(/versionName\\s+["'][^"']+["']/, "versionName '1.0.1'");
+if (!/versionCode\s+\d+/.test(defaultConfig)) throw new Error('Could not locate versionCode in defaultConfig');
+if (!/versionName\s+["'][^"']+["']/.test(defaultConfig)) throw new Error('Could not locate versionName in defaultConfig');
+defaultConfig = defaultConfig.replace(/versionCode\s+\d+/, 'versionCode 3');
+defaultConfig = defaultConfig.replace(/versionName\s+["'][^"']+["']/, "versionName '1.0.2'");
 gradle = gradle.slice(0, defaultConfigStart) + defaultConfig + gradle.slice(defaultConfigEnd);
 
 if (!gradle.includes('signingConfigs {')) {
@@ -43,4 +45,4 @@ if (!gradle.slice(releaseIndex, releaseIndex + 180).includes('signingConfig sign
   gradle = gradle.slice(0, releaseIndex + 'release {'.length) + String.fromCharCode(10) + '            signingConfig signingConfigs.release' + gradle.slice(releaseIndex + 'release {'.length);
 }
 fs.writeFileSync(gradlePath, gradle);
-console.log('Android release configured: versionName=1.0.1, versionCode=2, minSdk=24, targetSdk=36.');
+console.log('Android release configured: versionName=1.0.2, versionCode=3, minSdk=24, targetSdk=36.');
