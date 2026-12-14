@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 RES="android/app/src/main/res"
-LOGO="assets/noor-official-logo.jpg"
+LOGO="assets/noor-icon.svg"
 test -s "$LOGO"
 mkdir -p "$RES"/mipmap-mdpi "$RES"/mipmap-hdpi "$RES"/mipmap-xhdpi "$RES"/mipmap-xxhdpi "$RES"/mipmap-xxxhdpi "$RES"/mipmap-anydpi-v26 "$RES"/values
 for spec in "mdpi 48 108" "hdpi 72 162" "xhdpi 96 216" "xxhdpi 144 324" "xxxhdpi 192 432"; do
