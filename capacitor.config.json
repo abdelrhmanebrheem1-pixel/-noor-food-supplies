@@ -1,0 +1,6 @@
+{
+  "appId": "com.noor.foodsupplies",
+  "appName": "نور للمجمدات",
+  "webDir": "public",
+  "bundledWebRuntime": false
+}
