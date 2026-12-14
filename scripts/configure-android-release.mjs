@@ -25,7 +25,7 @@ if (!gradle.includes('signingConfigs {')) {
   if (!gradle.includes('buildTypes {')) throw new Error('Could not locate buildTypes in app/build.gradle');
   gradle = gradle.replace('buildTypes {', signing + 'buildTypes {');
 }
-const releasePattern = new RegExp('buildTypes\\\\s*\\\\{\\\\s*release\\\\s*\\\\{');
+const releasePattern = new RegExp('buildTypes\\s*\\{\\s*release\\s*\\{');
 if (!releasePattern.test(gradle)) throw new Error('Could not locate release build type');
 gradle = gradle.replace(releasePattern, '$&\\n            signingConfig signingConfigs.release');
 fs.writeFileSync(gradlePath, gradle);
