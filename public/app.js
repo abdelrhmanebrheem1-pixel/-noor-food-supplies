@@ -1,17 +1,20 @@
 import {lineTotal,validQty,fmtQty,money,kgToGrams} from './pricing.js';
 const $=s=>document.querySelector(s),app=$('#app');
+const API_BASE='https://noor-food-supplies.mafiareal6.workers.dev';
+const apiURL=p=>API_BASE+p;
+const assetURL=p=>p&&p.startsWith('/api/')?API_BASE+p:p;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=k=>{try{return JSON.parse(localStorage[k])||[]}catch{return[]}};
 let D,cart=load('cart');
 const save=()=>{localStorage.cart=JSON.stringify(cart);$('#count').textContent=cart.length||''};
 const P=id=>D.products.find(p=>p.id==id);
 const price=p=>p.sale_price||p.price;
-const pic=(src,alt)=>src?`<img class="pic" loading="lazy" src="${src}" alt="${esc(alt)}">`:'<div class="pic"></div>';
+const pic=(src,alt)=>src?`<img class="pic" loading="lazy" src="${assetURL(src)}" alt="${esc(alt)}">`:'<div class="pic"></div>';
 const tag=p=>`<span class="price">${money(price(p))}</span>${p.sale_price?`<s>${money(p.price)}</s>`:''} / ${esc(p.unit_label)}`;
 const cards=l=>l.length?`<div class="grid">${l.map(p=>`<article class="card"><a href="#p/${p.id}">${pic(p.image,p.name)}<div><b>${esc(p.name)}</b><br>${tag(p)}</div></a><button onclick="location.hash='p/${p.id}'" ${p.available?'':'disabled'}>${p.available?'اختر الكمية':'غير متوفر'}</button></article>`).join('')}</div>`:'<p>لا توجد منتجات مطابقة.</p>';
 const sec=(t,l)=>l.length?`<h2>${t}</h2>${cards(l)}`:'';
 const catEmoji=n=>/لحم|دجاج|فراخ|مجمد/.test(n)?'🥩':/عطار|توابل|بهار/.test(n)?'🫙':/خضار/.test(n)?'🥬':/فاكه/.test(n)?'🍎':/زيت/.test(n)?'🫒':/أرز|حبوب|بقول/.test(n)?'🌾':/عرض/.test(n)?'🏷️':'🛒';
-const cats=()=>`<section class="category-strip"><div class="category-heading"><b>تسوق حسب القسم</b><a href="#cats">عرض الكل</a></div><div class="category-scroll">${D.categories.map(c=>`<a class="category-item" href="#c/${c.id}"><span class="category-icon">${c.image?`<img src="${c.image}" alt="${esc(c.name)}">`:catEmoji(c.name)}</span><b>${esc(c.name)}</b></a>`).join('')}</div></section>`;
+const cats=()=>`<section class="category-strip"><div class="category-heading"><b>تسوق حسب القسم</b><a href="#cats">عرض الكل</a></div><div class="category-scroll">${D.categories.map(c=>`<a class="category-item" href="#c/${c.id}"><span class="category-icon">${c.image?`<img src="${assetURL(c.image)}" alt="${esc(c.name)}">`:catEmoji(c.name)}</span><b>${esc(c.name)}</b></a>`).join('')}</div></section>`;
 function search(cat=''){
   app.innerHTML=`<h2>المنتجات</h2><div class="row"><input id="q" class="wide" type="search" placeholder="ابحث باسم المنتج"><select id="c"><option value="">كل الأقسام</option>${D.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><input id="max" type="number" placeholder="أقصى سعر"><select id="s"><option value="new">الأحدث</option><option value="sold">الأكثر مبيعًا</option><option value="low">الأقل سعرًا</option><option value="high">الأعلى سعرًا</option></select></div><div id="res"></div>`;
   $('#c').value=cat;
@@ -53,11 +56,11 @@ function viewCart(){
   const valid=()=>cart.every(i=>validQty(P(i.id),i.qty));
   const total=()=>cart.reduce((s,i)=>s+(validQty(P(i.id),i.qty)?lineTotal(P(i.id).sale_type,price(P(i.id)),i.qty):0),0);
   const F={name:'الاسم',phone:'رقم الهاتف',whatsapp:'رقم واتساب',gov:'المحافظة',city:'المدينة أو المنطقة',address:'العنوان بالتفصيل',notes:'ملاحظات إضافية'};
-  app.innerHTML=`<h2>السلة</h2>${cart.map((i,n)=>{const p=P(i.id);return`<div class="box" data-n="${n}"><div class="row">${p.image?`<img src="${p.image}" width="60" alt="">`:''}<b>${esc(p.name)}</b></div><p>${tag(p)}</p>${stepper(p,i.qty).html}<p class="price line"></p><button class="alt rm">حذف</button></div>`}).join('')}<p class="scale" id="tot"></p><form class="box"><h3>بيانات التوصيل (الدفع عند الاستلام)</h3>${Object.entries(F).map(([k,l])=>`<label>${l}<input name="${k}" ${k==='notes'?'':'required'}></label>`).join('')}<p id="err" role="alert"></p><button class="wide">تأكيد الطلب</button></form>`;
+  app.innerHTML=`<h2>السلة</h2>${cart.map((i,n)=>{const p=P(i.id);return`<div class="box" data-n="${n}"><div class="row">${p.image?`<img src="${assetURL(p.image)}" width="60" alt="">`:''}<b>${esc(p.name)}</b></div><p>${tag(p)}</p>${stepper(p,i.qty).html}<p class="price line"></p><button class="alt rm">حذف</button></div>`}).join('')}<p class="scale" id="tot"></p><form class="box"><h3>بيانات التوصيل (الدفع عند الاستلام)</h3>${Object.entries(F).map(([k,l])=>`<label>${l}<input name="${k}" ${k==='notes'?'':'required'}></label>`).join('')}<p id="err" role="alert"></p><button class="wide">تأكيد الطلب</button></form>`;
   const upd=()=>{app.querySelectorAll('[data-n]').forEach(el=>{const i=cart[el.dataset.n],p=P(i.id);el.querySelector('.line').textContent=validQty(p,i.qty)?fmtQty(p,i.qty)+' = '+money(lineTotal(p.sale_type,price(p),i.qty)):'كمية خارج الحدود'});$('#tot').textContent=money(total());$('form button').disabled=!valid()};
   app.querySelectorAll('[data-n]').forEach(el=>{const i=cart[el.dataset.n];stepper(P(i.id),i.qty,v=>{i.qty=v;save();upd()}).bind(el);el.querySelector('.rm').onclick=()=>{cart.splice(el.dataset.n,1);save();viewCart()}});upd();
   $('form').onsubmit=async e=>{e.preventDefault();const btn=$('form button');btn.disabled=true;
-    try{const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.target)),items:cart})}),o=await r.json();if(!r.ok)throw Error(o.error);
+    try{const r=await fetch(apiURL('/api/orders'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.target)),items:cart})}),o=await r.json();if(!r.ok)throw Error(o.error);
       cart=[];save();localStorage.mine=JSON.stringify([{no:o.no,total:o.total},...load('mine')]);
       const wa=D.settings.whatsapp?.replace(/\D/g,'');
       app.innerHTML=`<div class="box"><h1>تم تأكيد طلبك ✓</h1><p>رقم الطلب: <b>${o.no}</b></p>${o.items.map(i=>`<p>${esc(i.name)} — ${fmtQty(i,i.qty)} — ${money(i.total)}</p>`).join('')}<p class="scale">${money(o.total)}</p>${wa?`<a class="btn" href="https://wa.me/${wa}?text=${encodeURIComponent('طلب رقم '+o.no)}">تواصل عبر واتساب</a>`:''}</div>`;
@@ -71,7 +74,7 @@ function route(){
     const h=D.settings.hero,l=D.products,s=D.settings;
     app.innerHTML=`
       <a class="search-entry" href="#search"><span>⌕</span><input class="wide" placeholder="ابحث عن لحوم، عطارة، مواد غذائية..." readonly><b>بحث</b></a>
-      <div class="home-banner">${h?'<img src="'+h+'" alt="عروض نور للمجمدات والعطارة والمواد الغذائية">':'<div class="banner-fallback"><b>نور للمجمدات والعطارة</b><span>كل احتياجاتك في مكان واحد</span></div>'}</div>
+      <div class="home-banner">${h?'<img src="'+assetURL(h)+'" alt="عروض نور للمجمدات والعطارة والمواد الغذائية">':'<div class="banner-fallback"><b>نور للمجمدات والعطارة</b><span>كل احتياجاتك في مكان واحد</span></div>'}</div>
       ${cats()}
       ${sec('عروض خاصة',l.filter(p=>p.sale_price))}
       <div class="products-heading"><h2>منتجاتنا</h2><a href="#search">عرض الكل</a></div>
@@ -80,4 +83,4 @@ function route(){
 
   }
 }
-fetch('/api/store').then(r=>r.ok?r.json():Promise.reject()).then(d=>{D=d;const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<h3 style="color:var(--au)">خدمة العملاء</h3><p>${esc(s.about)}</p><p>${esc(s.phone)}<br>${esc(s.address)}<br>${esc(s.delivery)}</p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
+fetch(apiURL('/api/store')).then(r=>r.ok?r.json():Promise.reject()).then(d=>{D=d;const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<h3 style="color:var(--au)">خدمة العملاء</h3><p>${esc(s.about)}</p><p>${esc(s.phone)}<br>${esc(s.address)}<br>${esc(s.delivery)}</p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
