@@ -12,7 +12,7 @@ fs.writeFileSync(variablesPath, variables);
 const gradlePath = 'android/app/build.gradle';
 let gradle = fs.readFileSync(gradlePath, 'utf8');
 if (!gradle.includes('signingConfigs {')) {
-  const signing = `signingConfigs {
+  const signing = \`signingConfigs {
         release {
             storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
             storePassword System.getenv('KEYSTORE_PASSWORD')
@@ -21,12 +21,12 @@ if (!gradle.includes('signingConfigs {')) {
         }
     }
 
-    `;
+    \`;
   if (!gradle.includes('buildTypes {')) throw new Error('Could not locate buildTypes in app/build.gradle');
   gradle = gradle.replace('buildTypes {', signing + 'buildTypes {');
 }
 if (!/buildTypes\\s*\\{\\s*release\\s*\\{/.test(gradle)) throw new Error('Could not locate release build type');
-gradle = gradle.replace(/(buildTypes\\s*\\{\\s*release\\s*\\{)/, '$1\\n            signingConfig signingConfigs.release');
+gradle = gradle.replace(/(buildTypes\\s*\\{\\s*release\\s*\\{)/, '$1\n            signingConfig signingConfigs.release');
 fs.writeFileSync(gradlePath, gradle);
 
 console.log('Android release signing configured; minSdk=24, targetSdk=36.');
