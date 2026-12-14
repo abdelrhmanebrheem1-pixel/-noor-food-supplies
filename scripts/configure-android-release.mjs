@@ -1,0 +1,32 @@
+import fs from 'node:fs';
+
+const variablesPath = 'android/variables.gradle';
+let variables = fs.readFileSync(variablesPath, 'utf8');
+for (const [key, value] of Object.entries({ minSdkVersion: 24, compileSdkVersion: 36, targetSdkVersion: 36 })) {
+  const re = new RegExp('(' + key + '\\s*=\\s*)\\d+');
+  if (!re.test(variables)) throw new Error('Could not locate ' + key + ' in variables.gradle');
+  variables = variables.replace(re, '$1' + value);
+}
+fs.writeFileSync(variablesPath, variables);
+
+const gradlePath = 'android/app/build.gradle';
+let gradle = fs.readFileSync(gradlePath, 'utf8');
+if (!gradle.includes('signingConfigs {')) {
+  const signing = `signingConfigs {
+        release {
+            storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias System.getenv('KEY_ALIAS')
+            keyPassword System.getenv('KEY_PASSWORD')
+        }
+    }
+
+    `;
+  if (!gradle.includes('buildTypes {')) throw new Error('Could not locate buildTypes in app/build.gradle');
+  gradle = gradle.replace('buildTypes {', signing + 'buildTypes {');
+}
+if (!/buildTypes\\s*\\{\\s*release\\s*\\{/.test(gradle)) throw new Error('Could not locate release build type');
+gradle = gradle.replace(/(buildTypes\\s*\\{\\s*release\\s*\\{)/, '$1\\n            signingConfig signingConfigs.release');
+fs.writeFileSync(gradlePath, gradle);
+
+console.log('Android release signing configured; minSdk=24, targetSdk=36.');
