@@ -5,6 +5,11 @@ const enc=new TextEncoder();
 const hmac=async(k,m)=>{const key=await crypto.subtle.importKey('raw',enc.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return[...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(m)))].map(b=>b.toString(16).padStart(2,'0')).join('')};
 const safeEq=(a,b)=>{let d=a.length^b.length;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return!d};
 async function isAdmin(req,env){const m=(req.headers.get('cookie')||'').match(/noor=(\d+)\.([a-f0-9]+)/);return!!m&&+m[1]>Date.now()&&safeEq(m[2],await hmac(env.SESSION_SECRET,m[1]+env.ADMIN_PASSWORD))}
+const normalizePhone=v=>{let p=String(v||'').replace(/[\\s-]/g,'');if(/^01[0125]\\d{8}$/.test(p))return '+2'+p;if(/^201[0125]\\d{8}$/.test(p))return '+'+p;if(/^\\+201[0125]\\d{8}$/.test(p))return p;throw new Bad('أدخل رقم موبايل مصري صحيح');};
+const passwordHash=async(password,salt)=>{const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:210000,hash:'SHA-256'},key,256);return btoa(String.fromCharCode(...new Uint8Array(bits)))};
+const makeSalt=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+const customerSession=async(req,env)=>{const m=(req.headers.get('cookie')||'').match(/noorc=(\\d+)\\.(\\d+)\\.([a-f0-9]+)/);if(!m||+m[2]<Date.now()||!env.SESSION_SECRET)return null;const payload=m[1]+'.'+m[2];if(!safeEq(m[3],await hmac(env.SESSION_SECRET,'customer:'+payload)))return null;return await env.DB.prepare('SELECT id,name,phone,whatsapp FROM customers WHERE id=?').bind(+m[1]).first()};
+const customerCookie=async(id,env)=>{const exp=String(Date.now()+30*864e5),payload=id+'.'+exp;return 'noorc='+payload+'.'+await hmac(env.SESSION_SECRET,'customer:'+payload)+'; HttpOnly; Secure; SameSite=None; Path=/api; Max-Age=2592000'};
 const text=(v,n,req=true)=>{v=String(v??'').trim();if(req&&!v)throw new Bad('يرجى استكمال جميع الحقول المطلوبة');if(v.length>n)throw new Bad('أحد الحقول أطول من المسموح');return v};
 const int=(v,min=0)=>{v=Number(v);if(!Number.isInteger(v)||v<min||v>1e9)throw new Bad('قيمة رقمية غير صحيحة');return v};
 const img=v=>{v=String(v||'');if(v&&!/^\/api\/img\/\d+$/.test(v))throw new Bad('صورة غير صالحة');return v};
@@ -13,8 +18,10 @@ const SETTINGS=['hero','phone','whatsapp','address','about','delivery'];
 const settings=async db=>Object.fromEntries((await db.prepare('SELECT key,value FROM settings').all()).results.map(r=>[r.key,r.value]));
 const all=async(db,q,...a)=>(await db.prepare(q).bind(...a).all()).results;
 
-async function order(b,db){
-  const c=[text(b.name,80),text(b.phone,20),text(b.whatsapp,20),text(b.gov,40),text(b.city,60),text(b.address,300),text(b.notes,500,false)];
+async function order(b,db,customer){
+  if(!customer)throw new Bad('سجّل الدخول أولًا لإتمام الطلب',401);
+  const address=b.address_id?await db.prepare('SELECT * FROM customer_addresses WHERE id=? AND customer_id=?').bind(int(b.address_id,1),customer.id).first():await db.prepare('SELECT * FROM customer_addresses WHERE customer_id=? ORDER BY is_default DESC,id LIMIT 1').bind(customer.id).first();
+  const c=[text(customer.name,80),text(customer.phone,20),text(customer.whatsapp||customer.phone,20),text(address?.governorate||b.gov,40),text(address?.city||b.city,60),text(address?.address||b.address,300),text(b.notes,500,false)];
   if(![c[1],c[2]].every(p=>/^\+?\d{10,15}$/.test(p)))throw new Bad('رقم الهاتف أو واتساب غير صحيح');
   if(!Array.isArray(b.items)||!b.items.length||b.items.length>50)throw new Bad('السلة غير صالحة');
   const seen=new Set(),lines=[];
@@ -29,7 +36,7 @@ async function order(b,db){
   const total=lines.reduce((s,l)=>s+l[6],0);
   const no='NR-'+Date.now().toString(36).toUpperCase()+'-'+crypto.randomUUID().slice(0,4).toUpperCase();
   await db.batch([
-    db.prepare('INSERT INTO orders(no,name,phone,whatsapp,gov,city,address,notes,total) VALUES(?,?,?,?,?,?,?,?,?)').bind(no,...c,total),
+    db.prepare('INSERT INTO orders(no,name,phone,whatsapp,gov,city,address,notes,total,customer_id) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(no,...c,total,customer.id),
     ...lines.map(l=>db.prepare('INSERT INTO order_items(order_no,product_id,name,sale_type,unit_label,qty,price,total) VALUES(?,?,?,?,?,?,?,?)').bind(no,...l))
   ]);
   return{no,total,items:lines.map(l=>({name:l[1],sale_type:l[2],unit_label:l[3],qty:l[4],total:l[6]}))};
@@ -57,7 +64,19 @@ async function api(req,env,url){
     if(!r)throw new Bad('غير موجود',404);
     return new Response(Uint8Array.from(atob(r.data),x=>x.charCodeAt(0)),{headers:{'content-type':r.mime,'cache-control':'public,max-age=31536000,immutable','x-content-type-options':'nosniff'}});
   }
-  if(a==='orders'&&m==='POST')return json(await order(body,db),201);
+  if(a==='customer'){
+ if(b==='register'&&m==='POST'){const name=text(body.name,80),phone=normalizePhone(body.phone),whatsapp=normalizePhone(body.whatsapp||body.phone),password=String(body.password||'');if(password.length<8||password.length>128)throw new Bad('كلمة المرور يجب ألا تقل عن 8 أحرف');if(!env.SESSION_SECRET)throw new Bad('إعداد SESSION_SECRET غير موجود',503);if(await db.prepare('SELECT id FROM customers WHERE phone=?').bind(phone).first())throw new Bad('رقم الهاتف مسجل بالفعل، سجّل الدخول');const salt=makeSalt(),hash=await passwordHash(password,salt);const r=await db.prepare('INSERT INTO customers(name,phone,whatsapp,password_salt,password_hash) VALUES(?,?,?,?,?)').bind(name,phone,whatsapp,salt,hash).run();const id=r.meta.last_row_id;if(body.address&&String(body.address).trim())await db.prepare('INSERT INTO customer_addresses(customer_id,label,governorate,city,address,is_default) VALUES(?,?,?,?,?,1)').bind(id,text(body.label||'المنزل',40),text(body.gov,40),text(body.city,60),text(body.address,300)).run();const customer=await db.prepare('SELECT id,name,phone,whatsapp FROM customers WHERE id=?').bind(id).first();return json({customer},201,{'set-cookie':await customerCookie(id,env)})}
+ if(b==='login'&&m==='POST'){const phone=normalizePhone(body.phone),password=String(body.password||''),row=await db.prepare('SELECT * FROM customers WHERE phone=?').bind(phone).first();if(!row||!safeEq(await passwordHash(password,row.password_salt),row.password_hash))throw new Bad('رقم الموبايل أو كلمة المرور غير صحيحة',401);await db.prepare('UPDATE customers SET last_login=CURRENT_TIMESTAMP WHERE id=?').bind(row.id).run();return json({customer:{id:row.id,name:row.name,phone:row.phone,whatsapp:row.whatsapp}},200,{'set-cookie':await customerCookie(row.id,env)})}
+ if(b==='logout'&&m==='POST')return json({ok:1},200,{'set-cookie':'noorc=; HttpOnly; Secure; SameSite=None; Path=/api; Max-Age=0'});
+ const customer=await customerSession(req,env);if(!customer)throw new Bad('سجّل الدخول أولًا',401);
+ if(b==='me'&&m==='GET')return json({customer,addresses:await all(db,'SELECT * FROM customer_addresses WHERE customer_id=? ORDER BY is_default DESC,id DESC',customer.id),orders:await all(db,'SELECT no,total,status,created FROM orders WHERE customer_id=? ORDER BY created DESC LIMIT 50',customer.id)});
+ if(b==='profile'&&m==='PUT'){const name=text(body.name,80),phone=normalizePhone(body.phone),whatsapp=normalizePhone(body.whatsapp||body.phone);if(await db.prepare('SELECT id FROM customers WHERE phone=? AND id!=?').bind(phone,customer.id).first())throw new Bad('رقم الهاتف مستخدم في حساب آخر');await db.prepare('UPDATE customers SET name=?,phone=?,whatsapp=? WHERE id=?').bind(name,phone,whatsapp,customer.id).run();return json({ok:1})}
+ if(b==='addresses'&&m==='POST'){const count=await db.prepare('SELECT COUNT(*) n FROM customer_addresses WHERE customer_id=?').bind(customer.id).first();if(count.n>=10)throw new Bad('يمكن حفظ 10 عناوين كحد أقصى');const label=text(body.label||'عنوان جديد',40),gov=text(body.gov,40),city=text(body.city,60),address=text(body.address,300),def=body.is_default||!count.n;if(def)await db.prepare('UPDATE customer_addresses SET is_default=0 WHERE customer_id=?').bind(customer.id).run();const r=await db.prepare('INSERT INTO customer_addresses(customer_id,label,governorate,city,address,is_default) VALUES(?,?,?,?,?,?)').bind(customer.id,label,gov,city,address,def?1:0).run();return json({id:r.meta.last_row_id},201)}
+ if(b==='addresses'&&m==='PUT'){const id=int(c,1),label=text(body.label||'عنوان',40),gov=text(body.governorate||body.gov,40),city=text(body.city,60),address=text(body.address,300);if(body.is_default)await db.prepare('UPDATE customer_addresses SET is_default=0 WHERE customer_id=?').bind(customer.id).run();await db.prepare('UPDATE customer_addresses SET label=?,governorate=?,city=?,address=?,is_default=? WHERE id=? AND customer_id=?').bind(label,gov,city,address,body.is_default?1:0,id,customer.id).run();return json({ok:1})}
+ if(b==='addresses'&&m==='DELETE'){await db.prepare('DELETE FROM customer_addresses WHERE id=? AND customer_id=?').bind(int(c,1),customer.id).run();return json({ok:1})}
+ throw new Bad('غير موجود',404);
+}
+if(a==='orders'&&m==='POST')return json(await order(body,db,await customerSession(req,env)),201);
   if(a!=='admin')throw new Bad('غير موجود',404);
   if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<10||!env.SESSION_SECRET)throw new Bad('اضبط الأسرار أولًا (كلمة المرور 10 أحرف على الأقل)',503);
   if(b==='login'&&m==='POST'){
@@ -75,7 +94,7 @@ async function api(req,env,url){
     const items=await all(db,'SELECT * FROM order_items WHERE order_no IN (SELECT no FROM orders ORDER BY created DESC LIMIT 300)');
     orders.forEach(o=>o.items=items.filter(i=>i.order_no===o.no));
     const stats=await db.prepare("SELECT COUNT(*) orders,COALESCE(SUM(CASE WHEN status='تم التسليم' THEN total END),0) sales,COALESCE(SUM(status='جديد'),0) fresh FROM orders").first();
-    const customers=await all(db,"SELECT phone,MAX(name) name,COUNT(*) n,SUM(CASE WHEN status!='ملغي' THEN total ELSE 0 END) total FROM orders GROUP BY phone ORDER BY n DESC LIMIT 300");
+    const customers=await all(db,"SELECT c.id,c.name,c.phone,COUNT(o.no) n,COALESCE(SUM(CASE WHEN o.status!='ملغي' THEN o.total ELSE 0 END),0) total FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY n DESC LIMIT 300");
     return json({orders,stats,customers,statuses:STATUS});
   }
   if(b==='upload'&&m==='POST'){
@@ -109,7 +128,7 @@ async function api(req,env,url){
 export default{async fetch(req,env){
   const url=new URL(req.url),isApi=url.pathname.startsWith('/api/'),origin=req.headers.get('Origin');
   const allowed=!!origin&&(origin===url.origin||origin==='https://localhost');
-  const cors={'Access-Control-Allow-Origin':origin||'','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
+  const cors={'Access-Control-Allow-Origin':origin||'','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Credentials':'true','Vary':'Origin'};
   if(isApi&&req.method==='OPTIONS'){
     if(!allowed)return json({error:'مرفوض'},403);
     return new Response(null,{status:204,headers:cors});

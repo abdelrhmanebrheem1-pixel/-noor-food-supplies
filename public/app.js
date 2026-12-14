@@ -5,7 +5,7 @@ const apiURL=p=>API_BASE+p;
 const assetURL=p=>p&&p.startsWith('/api/')?API_BASE+p:p;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=k=>{try{return JSON.parse(localStorage[k])||[]}catch{return[]}};
-let D,cart=load('cart');
+let D,cart=load('cart'),customer=null;
 const save=()=>{localStorage.cart=JSON.stringify(cart);$('#count').textContent=cart.length||''};
 const P=id=>D.products.find(p=>p.id==id);
 const price=p=>p.sale_price||p.price;
@@ -51,16 +51,17 @@ function detail(p){
   $('#add').onclick=()=>{cart=cart.filter(i=>i.id!==p.id).concat({id:p.id,qty:q});save();location.hash='cart'};
 }
 function viewCart(){
+  if(!customer){app.innerHTML='<h2>السلة</h2><p>سجّل الدخول أو أنشئ حسابًا لإتمام الطلب.</p><a class="btn" href="/account.html">الدخول / إنشاء حساب</a>';return;}
   cart=cart.filter(i=>P(i.id)?.available);save();
   if(!cart.length)return app.innerHTML='<h2>السلة فارغة</h2><a class="btn" href="#search">تصفّح المنتجات</a>';
   const valid=()=>cart.every(i=>validQty(P(i.id),i.qty));
   const total=()=>cart.reduce((s,i)=>s+(validQty(P(i.id),i.qty)?lineTotal(P(i.id).sale_type,price(P(i.id)),i.qty):0),0);
-  const F={name:'الاسم',phone:'رقم الهاتف',whatsapp:'رقم واتساب',gov:'المحافظة',city:'المدينة أو المنطقة',address:'العنوان بالتفصيل',notes:'ملاحظات إضافية'};
-  app.innerHTML=`<h2>السلة</h2>${cart.map((i,n)=>{const p=P(i.id);return`<div class="box" data-n="${n}"><div class="row">${p.image?`<img src="${assetURL(p.image)}" width="60" alt="">`:''}<b>${esc(p.name)}</b></div><p>${tag(p)}</p>${stepper(p,i.qty).html}<p class="price line"></p><button class="alt rm">حذف</button></div>`}).join('')}<p class="scale" id="tot"></p><form class="box"><h3>بيانات التوصيل (الدفع عند الاستلام)</h3>${Object.entries(F).map(([k,l])=>`<label>${l}<input name="${k}" ${k==='notes'?'':'required'}></label>`).join('')}<p id="err" role="alert"></p><button class="wide">تأكيد الطلب</button></form>`;
-  const upd=()=>{app.querySelectorAll('[data-n]').forEach(el=>{const i=cart[el.dataset.n],p=P(i.id);el.querySelector('.line').textContent=validQty(p,i.qty)?fmtQty(p,i.qty)+' = '+money(lineTotal(p.sale_type,price(p),i.qty)):'كمية خارج الحدود'});$('#tot').textContent=money(total());$('form button').disabled=!valid()};
+  const F={notes:'ملاحظات إضافية'};
+  app.innerHTML=`<h2>السلة</h2>${cart.map((i,n)=>{const p=P(i.id);return`<div class="box" data-n="${n}"><div class="row">${p.image?`<img src="${assetURL(p.image)}" width="60" alt="">`:''}<b>${esc(p.name)}</b></div><p>${tag(p)}</p>${stepper(p,i.qty).html}<p class="price line"></p><button class="alt rm">حذف</button></div>`}).join('')}<p class="scale" id="tot"></p><form class="box"><h3>عنوان التوصيل</h3><p>${esc(customer.name)} — ${esc(customer.phone)}</p><p>سيتم استخدام عنوانك الافتراضي المحفوظ. <a href="/account.html">تعديل العنوان</a></p>${Object.entries(F).map(([k,l])=>`<label>${l}<input name="${k}" ${k==='notes'?'':'required'}></label>`).join('')}<p id="err" role="alert"></p><button class="wide">تأكيد الطلب</button></form>`;
+  fetch(apiURL('/api/customer/me'),{credentials:'include'}).then(r=>r.json()).then(d=>{if(!d.addresses||!d.addresses.length){$('#err').textContent='أضف عنوان توصيل من حسابي قبل تأكيد الطلب.';$('form button').disabled=true}}).catch(()=>{customer=null;location.href='/account.html'});\n  const upd=()=>{app.querySelectorAll('[data-n]').forEach(el=>{const i=cart[el.dataset.n],p=P(i.id);el.querySelector('.line').textContent=validQty(p,i.qty)?fmtQty(p,i.qty)+' = '+money(lineTotal(p.sale_type,price(p),i.qty)):'كمية خارج الحدود'});$('#tot').textContent=money(total());$('form button').disabled=!valid()};
   app.querySelectorAll('[data-n]').forEach(el=>{const i=cart[el.dataset.n];stepper(P(i.id),i.qty,v=>{i.qty=v;save();upd()}).bind(el);el.querySelector('.rm').onclick=()=>{cart.splice(el.dataset.n,1);save();viewCart()}});upd();
   $('form').onsubmit=async e=>{e.preventDefault();const btn=$('form button');btn.disabled=true;
-    try{const r=await fetch(apiURL('/api/orders'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.target)),items:cart})}),o=await r.json();if(!r.ok)throw Error(o.error);
+    try{const r=await fetch(apiURL('/api/orders'),{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.target)),items:cart})}),o=await r.json();if(!r.ok)throw Error(o.error);
       cart=[];save();localStorage.mine=JSON.stringify([{no:o.no,total:o.total},...load('mine')]);
       const wa=D.settings.whatsapp?.replace(/\D/g,'');
       app.innerHTML=`<div class="box"><h1>تم تأكيد طلبك ✓</h1><p>رقم الطلب: <b>${o.no}</b></p>${o.items.map(i=>`<p>${esc(i.name)} — ${fmtQty(i,i.qty)} — ${money(i.total)}</p>`).join('')}<p class="scale">${money(o.total)}</p>${wa?`<a class="btn" href="https://wa.me/${wa}?text=${encodeURIComponent('طلب رقم '+o.no)}">تواصل عبر واتساب</a>`:''}</div>`;
@@ -83,4 +84,4 @@ function route(){
 
   }
 }
-fetch(apiURL('/api/store')).then(r=>r.ok?r.json():Promise.reject()).then(d=>{D=d;const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<h3 style="color:var(--au)">خدمة العملاء</h3><p>${esc(s.about)}</p><p>${esc(s.phone)}<br>${esc(s.address)}<br>${esc(s.delivery)}</p><p><a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
+fetch(apiURL('/api/store'),{credentials:'include'}).then(r=>r.ok?r.json():Promise.reject()).then(async d=>{D=d;try{const cr=await fetch(apiURL('/api/customer/me'),{credentials:'include'});if(cr.ok)customer=(await cr.json()).customer}catch{}const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<h3 style="color:var(--au)">خدمة العملاء</h3><p>${esc(s.about)}</p><p>${esc(s.phone)}<br>${esc(s.address)}<br>${esc(s.delivery)}</p><p><a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
