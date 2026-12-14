@@ -143,3 +143,55 @@ html.admin body{background:#f4f1e9;padding-bottom:100px}
  .admin #app>.grid>.box{min-height:112px;padding:12px}
  .admin .admin-tab small{font-size:9px}
 }
+
+
+/* Noor mobile storefront — category-first shopping layout */
+body:not(.admin){background:#faf8ef;color:#24251f;padding-bottom:78px}
+body:not(.admin) header{background:#fff;color:#222;border-bottom:1px solid #eee5d7;box-shadow:0 3px 14px #32200b0a;padding:9px 14px}
+body:not(.admin) header b{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#8f1d22,#651116);color:#fff;border:0}
+body:not(.admin) header small{color:#8d2025;letter-spacing:.5px;font-weight:800}
+body:not(.admin) header #tel{color:#6d171c;font-size:12px}
+body:not(.admin) main{padding:12px 12px 26px;max-width:900px}
+.search-entry{margin:5px 0 13px;padding:5px 9px;border-radius:13px;box-shadow:0 2px 9px #321b0b0b}
+.search-entry>span{background:#f6f2e9;border-radius:9px;padding:0 8px;color:#8c2025}
+.search-entry>b{background:#8e1e24;color:#fff;padding:7px 13px}
+.home-banner{width:100%;aspect-ratio:16/6.8;min-height:145px;max-height:300px;overflow:hidden;border-radius:17px;background:#8e1e24;box-shadow:0 5px 16px #321b0b16;margin:0 0 17px}
+.home-banner img{display:block;width:100%;height:100%;object-fit:cover}
+.banner-fallback{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:clamp(18px,4vw,30px);font-weight:900;background:linear-gradient(120deg,#6f151b,#a52a2e 55%,#d0a34e)}
+.banner-fallback span{font-size:14px;color:#fff3d8}
+.category-strip{margin:4px -2px 19px}
+.category-heading,.products-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 11px}
+.category-heading b{font-size:17px;color:#2c332b;font-weight:900}
+.category-heading a,.products-heading>a{font-size:12px;color:#8c2025;font-weight:900;white-space:nowrap}
+.category-scroll{display:flex;gap:13px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 9px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.category-scroll::-webkit-scrollbar{display:none}
+.category-item{flex:0 0 78px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;scroll-snap-align:start}
+.category-icon{width:67px;height:67px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#fff;border:1px solid #eee6d8;box-shadow:0 3px 9px #30200b12;font-size:31px}
+.category-icon img{width:100%;height:100%;object-fit:cover}
+.category-item b{font-size:11px;line-height:1.4;color:#393b34;font-weight:900;max-width:78px}
+.products-heading{margin:14px 2px 10px}
+.products-heading h2{font-size:19px;margin:0;color:#282d26}
+.products-heading h2:after{display:none}
+body:not(.admin) #app>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body:not(.admin) .card{border-radius:13px;border:1px solid #eee8dd;box-shadow:0 3px 11px #2c1b0a0d;min-width:0}
+body:not(.admin) .card:hover{transform:none}
+body:not(.admin) .card .pic{aspect-ratio:1/0.83;object-fit:contain;background:#fff;padding:7px}
+body:not(.admin) .card>div{padding:7px 9px 9px;line-height:1.55;min-height:64px}
+body:not(.admin) .card>div b{font-size:12px;color:#292b26}
+body:not(.admin) .card .price{color:#8b2025;font-size:14px}
+body:not(.admin) .card button{margin:0 8px 9px;padding:8px 5px;border-radius:9px;background:#8d1e24;box-shadow:none;font-size:12px}
+body:not(.admin) .card button:disabled{background:#aaa}
+body:not(.admin) nav{padding:8px 3px calc(8px + env(safe-area-inset-bottom));justify-content:space-around}
+body:not(.admin) nav a{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;color:#48483f}
+body:not(.admin) nav a:first-child{color:#8c2025}
+body:not(.admin) footer{background:#fff;color:#53534a;border-top:1px solid #eee3d2}
+@media(min-width:700px){
+ body:not(.admin) #app>.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .category-item{flex-basis:90px}
+ .category-icon{width:74px;height:74px}
+}
+@media(max-width:380px){
+ .category-item{flex-basis:70px}
+ .category-icon{width:60px;height:60px}
+ body:not(.admin) .card>div b{font-size:11px}
+}
