@@ -38,9 +38,12 @@ jobs:
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Add Android platform and sync web assets
+      - name: Add Android platform and generate branded launcher icons
         run: |
           npx cap add android
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          bash scripts/generate-android-icons.sh
           npx cap sync android
 
       - name: Configure Android SDK and release signing
