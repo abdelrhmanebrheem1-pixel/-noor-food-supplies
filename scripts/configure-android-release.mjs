@@ -12,22 +12,23 @@ fs.writeFileSync(variablesPath, variables);
 const gradlePath = 'android/app/build.gradle';
 let gradle = fs.readFileSync(gradlePath, 'utf8');
 if (!gradle.includes('signingConfigs {')) {
-  const signing = \`signingConfigs {
-        release {
-            storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
-            storePassword System.getenv('KEYSTORE_PASSWORD')
-            keyAlias System.getenv('KEY_ALIAS')
-            keyPassword System.getenv('KEY_PASSWORD')
-        }
-    }
-
-    \`;
+  const signing = [
+    'signingConfigs {',
+    '        release {',
+    "            storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))",
+    "            storePassword System.getenv('KEYSTORE_PASSWORD')",
+    "            keyAlias System.getenv('KEY_ALIAS')",
+    "            keyPassword System.getenv('KEY_PASSWORD')",
+    '        }',
+    '    }',
+    '',
+    '    '
+  ].join(String.fromCharCode(10));
   if (!gradle.includes('buildTypes {')) throw new Error('Could not locate buildTypes in app/build.gradle');
   gradle = gradle.replace('buildTypes {', signing + 'buildTypes {');
 }
-const releasePattern = /buildTypes\s*\{\s*release\s*\{/;
+const releasePattern = /buildTypes\\s*\\{\\s*release\\s*\\{/;
 if (!releasePattern.test(gradle)) throw new Error('Could not locate release build type');
 gradle = gradle.replace(releasePattern, '$&' + String.fromCharCode(10) + '            signingConfig signingConfigs.release');
 fs.writeFileSync(gradlePath, gradle);
-
 console.log('Android release signing configured; minSdk=24, targetSdk=36.');
