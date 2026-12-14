@@ -47,7 +47,7 @@ async function api(req,env,url){
   const db=env.DB,path=url.pathname.slice(5),m=req.method;
   const [a,b,c]=path.split('/');
   if(m!=='GET'){
-    const o=req.headers.get('origin');if(o&&o!==url.origin)throw new Bad('مرفوض',403);
+    const o=req.headers.get('origin');if(o&&o!==url.origin&&o!=='https://localhost')throw new Bad('مرفوض',403);
     if(+req.headers.get('content-length')>2e6)throw new Bad('الحجم أكبر من المسموح',413);
   }
   const body=m==='POST'||m==='PUT'?await req.json().catch(()=>{throw new Bad('بيانات غير صالحة')}):{};
@@ -107,7 +107,16 @@ async function api(req,env,url){
   throw new Bad('غير موجود',404);
 }
 export default{async fetch(req,env){
-  const url=new URL(req.url);
-  if(!url.pathname.startsWith('/api/')){if(url.pathname==='/admin')url.pathname='/admin.html';return env.ASSETS.fetch(new Request(url,req));}
-  try{return await api(req,env,url)}catch(e){if(!(e instanceof Bad))console.error(e);return json({error:e instanceof Bad?e.message:'حدث خطأ، حاول مرة أخرى'},e.s||500)}
+  const url=new URL(req.url),isApi=url.pathname.startsWith('/api/'),origin=req.headers.get('Origin');
+  const allowed=!!origin&&(origin===url.origin||origin==='https://localhost');
+  const cors={'Access-Control-Allow-Origin':origin||'','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
+  if(isApi&&req.method==='OPTIONS'){
+    if(!allowed)return json({error:'مرفوض'},403);
+    return new Response(null,{status:204,headers:cors});
+  }
+  if(!isApi){if(url.pathname==='/admin')url.pathname='/admin.html';return env.ASSETS.fetch(new Request(url,req));}
+  let response;
+  try{response=await api(req,env,url)}catch(e){if(!(e instanceof Bad))console.error(e);response=json({error:e instanceof Bad?e.message:'حدث خطأ، حاول مرة أخرى'},e.s||500)}
+  if(allowed){const headers=new Headers(response.headers);for(const [k,v] of Object.entries(cors))headers.set(k,v);return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}
+  return response;
 }};
