@@ -11,6 +11,15 @@ fs.writeFileSync(variablesPath, variables);
 
 const gradlePath = 'android/app/build.gradle';
 let gradle = fs.readFileSync(gradlePath, 'utf8');
+const defaultConfigStart = gradle.indexOf('defaultConfig {');
+if (defaultConfigStart < 0) throw new Error('Could not locate defaultConfig in app/build.gradle');
+const defaultConfigEnd = gradle.indexOf('\n    }', defaultConfigStart);
+if (defaultConfigEnd < 0) throw new Error('Could not locate end of defaultConfig');
+let defaultConfig = gradle.slice(defaultConfigStart, defaultConfigEnd);
+defaultConfig = defaultConfig.replace(/versionCode\\s+\\d+/, 'versionCode 2');
+defaultConfig = defaultConfig.replace(/versionName\\s+["'][^"']+["']/, "versionName '1.0.1'");
+gradle = gradle.slice(0, defaultConfigStart) + defaultConfig + gradle.slice(defaultConfigEnd);
+
 if (!gradle.includes('signingConfigs {')) {
   const signing = [
     'signingConfigs {',
@@ -30,6 +39,8 @@ if (!gradle.includes('signingConfigs {')) {
 const buildTypesIndex = gradle.indexOf('buildTypes {');
 const releaseIndex = gradle.indexOf('release {', buildTypesIndex);
 if (buildTypesIndex < 0 || releaseIndex < 0) throw new Error('Could not locate release build type');
-gradle = gradle.slice(0, releaseIndex + 'release {'.length) + String.fromCharCode(10) + '            signingConfig signingConfigs.release' + gradle.slice(releaseIndex + 'release {'.length);
+if (!gradle.slice(releaseIndex, releaseIndex + 180).includes('signingConfig signingConfigs.release')) {
+  gradle = gradle.slice(0, releaseIndex + 'release {'.length) + String.fromCharCode(10) + '            signingConfig signingConfigs.release' + gradle.slice(releaseIndex + 'release {'.length);
+}
 fs.writeFileSync(gradlePath, gradle);
-console.log('Android release signing configured; minSdk=24, targetSdk=36.');
+console.log('Android release configured: versionName=1.0.1, versionCode=2, minSdk=24, targetSdk=36.');
