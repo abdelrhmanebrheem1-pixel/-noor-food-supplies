@@ -27,7 +27,7 @@ if (!gradle.includes('signingConfigs {')) {
 }
 const releasePattern = new RegExp('buildTypes\\s*\\{\\s*release\\s*\\{');
 if (!releasePattern.test(gradle)) throw new Error('Could not locate release build type');
-gradle = gradle.replace(releasePattern, '$&\\n            signingConfig signingConfigs.release');
+gradle = gradle.replace(releasePattern, '$&' + String.fromCharCode(10) + '            signingConfig signingConfigs.release');
 fs.writeFileSync(gradlePath, gradle);
 
 console.log('Android release signing configured; minSdk=24, targetSdk=36.');
