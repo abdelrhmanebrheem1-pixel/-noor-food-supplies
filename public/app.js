@@ -83,4 +83,4 @@ function route(){
 
   }
 }
-fetch(apiURL('/api/store')).then(r=>r.ok?r.json():Promise.reject()).then(d=>{D=d;const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<h3 style="color:var(--au)">خدمة العملاء</h3><p>${esc(s.about)}</p><p>${esc(s.phone)}<br>${esc(s.address)}<br>${esc(s.delivery)}</p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
+fetch(apiURL('/api/store')).then(r=>r.ok?r.json():Promise.reject()).then(d=>{D=d;const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<h3 style="color:var(--au)">خدمة العملاء</h3><p>${esc(s.about)}</p><p>${esc(s.phone)}<br>${esc(s.address)}<br>${esc(s.delivery)}</p><p><a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
