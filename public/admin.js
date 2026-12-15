@@ -11,8 +11,9 @@ async function upload(file){const b=await createImageBitmap(file);let max=1600,q
 const cash=['price','sale_price'];
 function form(kind,x={}){
   const p=kind==='products',set=kind==='settings';
-  const f=set?{hero:'صورة الواجهة',phone:'الهاتف',whatsapp:'واتساب (بكود الدولة 20…)',address:'العنوان',about:'نبذة المتجر',delivery:'معلومات التوصيل'}:p?{name:'الاسم',description:'الوصف',category_id:'القسم',sale_type:'طريقة البيع',unit_label:'الوحدة (قطعة/عبوة/كرتونة)',price:'السعر بالجنيه (للكيلو في الوزن)',sale_price:'سعر العرض (0 بدون)',min_qty:'أقل كمية (جرام أو عدد)',max_qty:'أقصى كمية',step:'خطوة الزيادة',image:'الصورة',available:'متوفر',featured:'مميز'}:{name:'اسم القسم',sort:'الترتيب',image:'الصورة'};
+  const f=set?{hero:'صورة الواجهة',phone:'الهاتف',whatsapp:'واتساب (بكود الدولة 20…)',address:'العنوان',about:'نبذة المتجر',delivery:'معلومات التوصيل'}:p?{name:'الاسم',description:'الوصف',category_id:'القسم',sale_type:'طريقة البيع',unit_label:'الوحدة (قطعة/عبوة/كرتونة)',variants:'اختيارات وأسعار مختلفة (كل سطر: كيس|50 أو علبة|80)',price:'السعر بالجنيه (للكيلو في الوزن)',sale_price:'سعر العرض (0 بدون)',min_qty:'أقل كمية (جرام أو عدد)',max_qty:'أقصى كمية',step:'خطوة الزيادة',image:'الصورة',available:'متوفر',featured:'مميز'}:{name:'اسم القسم',sort:'الترتيب',image:'الصورة'};
   const field=k=>{const v=x[k]??'';
+    if(k==='variants')return`<textarea name="variants" rows="4" placeholder="كيس|50&#10;علبة|80">${(x.variants||[]).map(v=>esc(v.label+'|'+(v.price/100))).join('\n')}</textarea><small>اتركه فارغًا للمنتج ذي السعر الواحد. السعر بالجنيه.</small>`;
     if(k==='image'||k==='hero')return`<input type="file" accept="image/*" data-img="${k}"><input type="hidden" name="${k}" value="${esc(v)}">`;
     if(k==='category_id')return`<select name="${k}">${S.categories.map(c=>`<option value="${c.id}" ${c.id==v?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
     if(k==='sale_type')return`<select name="${k}"><option value="unit">بالقطعة/العبوة/الكرتونة</option><option value="weight" ${v==='weight'?'selected':''}>بالوزن (جرام/كيلو)</option></select>`;
@@ -20,7 +21,7 @@ function form(kind,x={}){
     return`<input name="${k}" value="${esc(cash.includes(k)&&v!==''?v/100:v)}" ${[...cash,'sort','min_qty','max_qty','step'].includes(k)?'type="number" step="any"':''}>`};
   app.innerHTML=`<form class="box">${Object.entries(f).map(([k,l])=>`<label>${l}${field(k)}</label>`).join('')}<button>حفظ</button></form>`;
   app.querySelectorAll('[data-img]').forEach(i=>i.onchange=()=>run(async()=>{const b=$('form button');b.disabled=true;try{$(`[name=${i.dataset.img}]`).value=await upload(i.files[0])}finally{b.disabled=false}}));
-  $('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));cash.forEach(k=>k in d&&(d[k]=Math.round(d[k]*100)));
+  $('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if('variants' in d){d.variants=d.variants.split(/\\r?\\n/).map(v=>v.trim()).filter(Boolean).map(line=>{const parts=line.split('|');if(parts.length!==2||!parts[0].trim()||!Number.isFinite(Number(parts[1]))||Number(parts[1])<=0)throw Error('اكتب الاختيارات بالشكل: كيس|50');return{label:parts[0].trim(),price:Math.round(Number(parts[1])*100)}})}cash.forEach(k=>k in d&&(d[k]=Math.round(d[k]*100)));
     run(async()=>{await call('admin/'+kind+(x.id?'/'+x.id:''),set||x.id?'PUT':'POST',d);await refresh();alert('تم الحفظ')})};
 }
 function list(kind){const l=S[kind];app.innerHTML=`<button id="new">إضافة</button>${l.map((x,i)=>`<div class="box row"><b>${esc(x.name)}</b><button class="alt" data-e="${i}">تعديل</button><button class="alt" data-x="${x.id}">حذف</button></div>`).join('')}`;
