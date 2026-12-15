@@ -27,8 +27,9 @@ async function order(b,db,customer){
   const seen=new Set(),lines=[];
   for(const i of b.items){
     const p=await db.prepare('SELECT * FROM products WHERE id=? AND available=1').bind(int(i.id,1)).first();
-    if(!p||seen.has(p.id))throw new Bad('منتج في السلة غير متاح، حدّث السلة');
-    seen.add(p.id);
+    const lineKey=p.id+'|'+String(i.variant_label||'');
+    if(!p||seen.has(lineKey))throw new Bad('منتج مكرر في السلة، حدّث السلة');
+    seen.add(lineKey);
     if(!validQty(p,i.qty))throw new Bad('الكمية خارج الحدود: '+p.name);
     let price=p.sale_price||p.price;
     let variantLabel='';
