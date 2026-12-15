@@ -31,20 +31,33 @@ async function order(b,db,customer){
     seen.add(p.id);
     if(!validQty(p,i.qty))throw new Bad('الكمية خارج الحدود: '+p.name);
     const price=p.sale_price||p.price;
-    lines.push([p.id,p.name,p.sale_type,p.unit_label,i.qty,price,lineTotal(p.sale_type,price,i.qty)]);
+    let variantLabel='';
+    if(p.variants_json){
+      let variants=[];try{variants=JSON.parse(p.variants_json)||[]}catch{}
+      const chosen=variants.find(v=>v.label===String(i.variant_label||''));
+      if(!chosen)throw new Bad('اختر نوع العبوة للمنتج: '+p.name);
+      price=chosen.price;variantLabel=chosen.label;
+    }
+    lines.push([p.id,p.name,p.sale_type,variantLabel||p.unit_label,i.qty,price,lineTotal(p.sale_type,price,i.qty),variantLabel]);
   }
   const total=lines.reduce((s,l)=>s+l[6],0);
   const no='NR-'+Date.now().toString(36).toUpperCase()+'-'+crypto.randomUUID().slice(0,4).toUpperCase();
   await db.batch([
     db.prepare('INSERT INTO orders(no,name,phone,whatsapp,gov,city,address,notes,total,customer_id) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(no,...c,total,customer.id),
-    ...lines.map(l=>db.prepare('INSERT INTO order_items(order_no,product_id,name,sale_type,unit_label,qty,price,total) VALUES(?,?,?,?,?,?,?,?)').bind(no,...l))
+    ...lines.map(l=>db.prepare('INSERT INTO order_items(order_no,product_id,name,sale_type,unit_label,qty,price,total,variant_label) VALUES(?,?,?,?,?,?,?,?,?)').bind(no,...l))
   ]);
-  return{no,total,items:lines.map(l=>({name:l[1],sale_type:l[2],unit_label:l[3],qty:l[4],total:l[6]}))};
+  return{no,total,items:lines.map(l=>({name:l[1],sale_type:l[2],unit_label:l[3],qty:l[4],total:l[6],variant_label:l[7]}))};
 }
 
 function product(b){
   const type=b.sale_type==='weight'?'weight':'unit';
-  const r={name:text(b.name,120),description:text(b.description,1000,false),category_id:int(b.category_id,1),image:img(b.image),sale_type:type,unit_label:type==='weight'?'كجم':text(b.unit_label,20),price:int(b.price,1),sale_price:int(b.sale_price||0),min_qty:int(b.min_qty,1),max_qty:int(b.max_qty,1),step:int(b.step,1),available:b.available?1:0,featured:b.featured?1:0};
+  const r={name:text(b.name,120),description:text(b.description,1000,false),category_id:int(b.category_id,1),image:img(b.image),sale_type:type,unit_label:type==='weight'?'كجم':text(b.unit_label,20),price:int(b.price,1),sale_price:int(b.sale_price||0),min_qty:int(b.min_qty,1),max_qty:int(b.max_qty,1),step:int(b.step,1),available:b.available?1:0,featured:b.featured?1:0,variants_json:''};
+  if(Array.isArray(b.variants)&&b.variants.length){
+    const variants=b.variants.map(v=>({label:text(v.label,30),price:int(v.price,1)}));
+    if(variants.length>8)throw new Bad('الحد الأقصى 8 اختيارات');
+    if(new Set(variants.map(v=>v.label)).size!==variants.length)throw new Bad('أسماء الاختيارات يجب أن تكون مختلفة');
+    r.variants_json=JSON.stringify(variants);
+  }
   if(r.min_qty>r.max_qty)throw new Bad('أقل كمية أكبر من أقصى كمية');
   if(r.sale_price>=r.price)throw new Bad('سعر العرض يجب أن يكون أقل من السعر');
   return r;
@@ -58,7 +71,7 @@ async function api(req,env,url){
     if(+req.headers.get('content-length')>2e6)throw new Bad('الحجم أكبر من المسموح',413);
   }
   const body=m==='POST'||m==='PUT'?await req.json().catch(()=>{throw new Bad('بيانات غير صالحة')}):{};
-  if(a==='store'&&m==='GET')return json({settings:await settings(db),categories:await all(db,'SELECT * FROM categories ORDER BY sort,id'),products:await all(db,"SELECT p.*,COALESCE((SELECT SUM(CASE WHEN i.sale_type='weight' THEN i.qty/1000.0 ELSE i.qty END) FROM order_items i JOIN orders o ON o.no=i.order_no WHERE i.product_id=p.id AND o.status!='ملغي'),0) sold FROM products p ORDER BY p.id DESC")});
+  if(a==='store'&&m==='GET'){const products=await all(db,"SELECT p.*,COALESCE((SELECT SUM(CASE WHEN i.sale_type='weight' THEN i.qty/1000.0 ELSE i.qty END) FROM order_items i JOIN orders o ON o.no=i.order_no WHERE i.product_id=p.id AND o.status!='ملغي'),0) sold FROM products p ORDER BY p.id DESC");products.forEach(p=>{try{p.variants=p.variants_json?JSON.parse(p.variants_json):[]}catch{p.variants=[]}});return json({settings:await settings(db),categories:await all(db,'SELECT * FROM categories ORDER BY sort,id'),products})}
   if(a==='img'&&m==='GET'){
     const r=await db.prepare('SELECT mime,data FROM images WHERE id=?').bind(+b).first();
     if(!r)throw new Bad('غير موجود',404);
