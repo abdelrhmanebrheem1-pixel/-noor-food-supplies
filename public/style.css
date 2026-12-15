@@ -203,3 +203,6 @@ html:not(.admin) body header .brand small{font-size:10px;color:#8c2025;letter-sp
 html:not(.admin) body header .header-actions{display:flex;align-items:center;gap:13px}
 html:not(.admin) body header .header-actions>a{font-size:19px;color:#302b25}
 html:not(.admin) body header .header-actions #tel{font-size:11px;color:#8c2025;max-width:90px;overflow:hidden}
+
+/* Product package choice */
+.variant-choices .selected{background:linear-gradient(135deg,#0c8059,#07583e);color:#fff;border-color:#c5a45d;box-shadow:0 0 0 2px #c5a45d55}
