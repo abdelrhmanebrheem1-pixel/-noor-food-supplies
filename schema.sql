@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY,name TEXT NOT NULL,image TEXT DEFAULT '',sort INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY,name TEXT NOT NULL,description TEXT DEFAULT '',category_id INTEGER REFERENCES categories(id),image TEXT DEFAULT '',sale_type TEXT,unit_label TEXT,price INTEGER,sale_price INTEGER DEFAULT 0,min_qty INTEGER,max_qty INTEGER,step INTEGER,available INTEGER DEFAULT 1,featured INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY,name TEXT NOT NULL,description TEXT DEFAULT '',category_id INTEGER REFERENCES categories(id),image TEXT DEFAULT '',sale_type TEXT,unit_label TEXT,price INTEGER,sale_price INTEGER DEFAULT 0,min_qty INTEGER,max_qty INTEGER,step INTEGER,available INTEGER DEFAULT 1,featured INTEGER DEFAULT 0,variants_json TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS orders(no TEXT PRIMARY KEY,name TEXT,phone TEXT,whatsapp TEXT,gov TEXT,city TEXT,address TEXT,notes TEXT,total INTEGER,status TEXT DEFAULT 'جديد',created TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS order_items(order_no TEXT,product_id INTEGER,name TEXT,sale_type TEXT,unit_label TEXT,qty INTEGER,price INTEGER,total INTEGER);
+CREATE TABLE IF NOT EXISTS order_items(order_no TEXT,product_id INTEGER,name TEXT,sale_type TEXT,unit_label TEXT,qty INTEGER,price INTEGER,total INTEGER,variant_label TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS images(id INTEGER PRIMARY KEY AUTOINCREMENT,mime TEXT,data TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
 CREATE TABLE IF NOT EXISTS attempts(ip TEXT,at INTEGER);
