@@ -30,7 +30,7 @@ async function order(b,db,customer){
     if(!p||seen.has(p.id))throw new Bad('منتج في السلة غير متاح، حدّث السلة');
     seen.add(p.id);
     if(!validQty(p,i.qty))throw new Bad('الكمية خارج الحدود: '+p.name);
-    const price=p.sale_price||p.price;
+    let price=p.sale_price||p.price;
     let variantLabel='';
     if(p.variants_json){
       let variants=[];try{variants=JSON.parse(p.variants_json)||[]}catch{}
