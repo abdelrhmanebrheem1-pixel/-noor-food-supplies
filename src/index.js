@@ -61,7 +61,8 @@ function product(b){
     r.variants_json=JSON.stringify(variants);
   }
   if(r.min_qty>r.max_qty)throw new Bad('أقل كمية أكبر من أقصى كمية');
-  if(r.sale_price>=r.price)throw new Bad('سعر العرض يجب أن يكون أقل من السعر');
+  if(r.variants_json){r.price=JSON.parse(r.variants_json).reduce((min,v)=>Math.min(min,v.price),Infinity);r.sale_price=0;}
+  else if(r.sale_price>=r.price)throw new Bad('سعر العرض يجب أن يكون أقل من السعر');
   return r;
 }
 
