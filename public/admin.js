@@ -19,10 +19,45 @@ function form(kind,x={}){
     if(k==='sale_type')return`<select name="${k}"><option value="unit">بالقطعة/العبوة/الكرتونة</option><option value="weight" ${v==='weight'?'selected':''}>بالوزن (جرام/كيلو)</option></select>`;
     if(k==='available'||k==='featured')return`<input type="checkbox" name="${k}" ${(x.id?v:k==='available')?'checked':''} style="width:auto">`;
     return`<input name="${k}" value="${esc(cash.includes(k)&&v!==''?v/100:v)}" ${[...cash,'sort','min_qty','max_qty','step'].includes(k)?'type="number" step="any"':''}>`};
-  app.innerHTML=`<form class="box">${Object.entries(f).map(([k,l])=>`<label>${l}${field(k)}</label>`).join('')}<button>حفظ</button></form>`;
+  app.innerHTML=`<form class="box">${Object.entries(f).map(([k,l])=>`<label>${l}${field(k)}</label>`).join('')}<button type="submit" id="save-button">حفظ</button><p id="save-status" role="status" style="font-weight:700;margin-top:12px"></p></form>`;
   app.querySelectorAll('[data-img]').forEach(i=>i.onchange=()=>run(async()=>{const b=$('form button');b.disabled=true;try{$(`[name=${i.dataset.img}]`).value=await upload(i.files[0])}finally{b.disabled=false}}));
-  $('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if('variants' in d){const raw=String(d.variants||'').trim();const digitMap={'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};const normalized=raw.replace(/[٠-٩۰-۹]/g,ch=>digitMap[ch]).replace(/٫/g,'.');const parsed=[];const add=(label,price)=>{label=String(label||'').trim().replace(/^[-:=|،,;]+|[-:=|،,;]+$/g,'').trim();price=Number(String(price).replace(',','.'));if(label&&Number.isFinite(price)&&price>0&&!parsed.some(v=>v.label===label))parsed.push({label:label.slice(0,30),price:Math.round(price*100)});};let m;const separated=/([^|:=\\n،,;]+?)\\s*[|:=]\\s*(\\d+(?:[.,]\\d+)?)/g;while((m=separated.exec(normalized))!==null)add(m[1],m[2]);if(!parsed.length){const natural=/([^0-9|:=\\n،,;]+?)\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:جنيه|ج)?(?=\\s|$|[,،;])/g;while((m=natural.exec(normalized))!==null)add(m[1],m[2]);}if(!parsed.length&&raw){const reverse=/(\\d+(?:[.,]\\d+)?)\\s*(?:جنيه|ج)?\\s+([^0-9|:=\\n،,;]+)/g;while((m=reverse.exec(normalized))!==null)add(m[2],m[1]);}if(parsed.length>8)throw Error('يمكن إضافة 8 اختيارات كحد أقصى');if(raw&&!parsed.length)throw Error('اكتب اسم العبوة وبجواره السعر بأي فاصل، مثال: كيس 50 علبة 80 أو كيس|50 علبة|80');if(new Set(parsed.map(v=>v.label)).size!==parsed.length)throw Error('احذف الاختيارات المكررة أو غيّر أسماءها');d.variants=parsed;if(parsed.length){if(!d.price||Number(d.price)<=0)d.price=Math.min(...parsed.map(v=>v.price))/100;d.sale_price=0}}cash.forEach(k=>k in d&&(d[k]=Math.round(d[k]*100)));
-    run(async()=>{await call('admin/'+kind+(x.id?'/'+x.id:''),set||x.id?'PUT':'POST',d);await refresh();alert('تم الحفظ')})};
+  $('form').onsubmit=async e=>{
+    e.preventDefault();
+    const btn=$('#save-button'),status=$('#save-status');
+    const say=(msg,color='#174b38')=>{if(status){status.textContent=msg;status.style.color=color}};
+    btn.disabled=true;btn.textContent='جارٍ الحفظ...';say('جارٍ حفظ البيانات...');
+    try{
+      const d=Object.fromEntries(new FormData(e.target));
+      if('variants' in d){
+        const raw=String(d.variants||'').trim();
+        const digitMap={'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
+        const normalized=raw.replace(/[٠-٩۰-۹]/g,ch=>digitMap[ch]).replace(/٫/g,'.');
+        const parsed=[];
+        const add=(label,price)=>{label=String(label||'').trim().replace(/^[-:=|،,;]+|[-:=|،,;]+$/g,'').trim();price=Number(String(price).replace(',','.'));if(label&&Number.isFinite(price)&&price>0&&!parsed.some(v=>v.label===label))parsed.push({label:label.slice(0,30),price:Math.round(price*100)});};
+        let m;
+        const separated=/([^|:=\n،,;]+?)\s*[|:=]\s*(\d+(?:[.,]\d+)?)/g;
+        while((m=separated.exec(normalized))!==null)add(m[1],m[2]);
+        if(!parsed.length){const natural=/([^0-9|:=\n،,;]+?)\s*(\d+(?:[.,]\d+)?)\s*(?:جنيه|ج)?(?=\s|$|[,،;])/g;while((m=natural.exec(normalized))!==null)add(m[1],m[2]);}
+        if(!parsed.length&&raw){const reverse=/(\d+(?:[.,]\d+)?)\s*(?:جنيه|ج)?\s+([^0-9|:=\n،,;]+)/g;while((m=reverse.exec(normalized))!==null)add(m[2],m[1]);}
+        if(parsed.length>8)throw Error('يمكن إضافة 8 اختيارات كحد أقصى');
+        if(raw&&!parsed.length)throw Error('راجع اختيارات التعبئة واكتب اسم كل عبوة وسعرها، مثال: كيس|50 أو علبة|80');
+        if(new Set(parsed.map(v=>v.label)).size!==parsed.length)throw Error('أسماء الاختيارات مكررة؛ غيّر اسم الاختيار المكرر');
+        d.variants=parsed;
+        if(parsed.length){if(!d.price||Number(d.price)<=0)d.price=Math.min(...parsed.map(v=>v.price))/100;d.sale_price=0}
+      }
+      for(const k of cash)if(k in d)d[k]=Math.round(Number(d[k]||0)*100);
+      await call('admin/'+kind+(x.id?'/'+x.id:''),set||x.id?'PUT':'POST',d);
+      await refresh();
+      say('تم الحفظ بنجاح ✓');
+      alert('تم الحفظ بنجاح');
+    }catch(err){
+      const msg=err?.message||'تعذر الحفظ، حاول مرة أخرى';
+      say('فشل الحفظ: '+msg,'#b42318');
+      alert('فشل الحفظ: '+msg);
+    }finally{
+      if($('#save-button')){btn.disabled=false;btn.textContent='حفظ'}
+    }
+  };
 }
 function list(kind){
   const l=S[kind];let query='';
