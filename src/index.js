@@ -128,6 +128,15 @@ if(a==='orders'&&m==='POST')return json(await order(body,db,await customerSessio
     if(!STATUS.includes(body.status))throw new Bad('حالة غير صحيحة');
     await db.prepare('UPDATE orders SET status=? WHERE no=?').bind(body.status,c).run();return json({ok:1});
   }
+  if(b==='orders'&&m==='DELETE'){
+    const order=await db.prepare('SELECT no FROM orders WHERE no=?').bind(c).first();
+    if(!order)throw new Bad('الطلب غير موجود',404);
+    await db.batch([
+      db.prepare('DELETE FROM order_items WHERE order_no=?').bind(c),
+      db.prepare('DELETE FROM orders WHERE no=?').bind(c)
+    ]);
+    return json({ok:1});
+  }
   if(b==='products'||b==='categories'){
     if(m==='DELETE'){
       if(b==='categories'&&await db.prepare('SELECT 1 x FROM products WHERE category_id=?').bind(+c).first())throw new Bad('انقل منتجات القسم أو احذفها أولًا');
