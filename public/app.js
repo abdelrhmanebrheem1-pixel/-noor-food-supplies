@@ -75,10 +75,10 @@ function route(){
   if(r==='p')detail(P(id));else if(r==='c')search(id);else if(r==='search')search();else if(r==='cats')app.innerHTML=cats();else if(r==='cart')viewCart();
   else if(r==='mine')app.innerHTML='<h2>طلباتي من هذا الجهاز</h2>'+(load('mine').map(o=>`<div class="box">${esc(o.no)} — ${money(o.total)}</div>`).join('')||'<p>لا توجد طلبات بعد.</p>');
   else{
-    const h=D.settings.hero,l=D.products,s=D.settings;
+    const h=D.settings.hero,l=D.products,s=D.settings,banners=Array.isArray(s.banners)?s.banners:[];
     app.innerHTML=`
       <a class="search-entry" href="#search"><span>⌕</span><input class="wide" placeholder="ابحث عن لحوم، عطارة، مواد غذائية..." readonly><b>بحث</b></a>
-      <div class="home-banner">${h?'<img src="'+assetURL(h)+'" alt="عروض نور للمجمدات والعطارة والمواد الغذائية">':'<div class="banner-fallback"><b>نور للمجمدات والعطارة</b><span>كل احتياجاتك في مكان واحد</span></div>'}</div>
+      ${banners.length?`<section class="offer-slider-wrap"><div class="offer-slider" aria-label="عروض المتجر">${banners.map((b,i)=>`<a class="offer-slide" href="${b.link?esc(b.link):'#search'}" ${b.link&&/^https?:/.test(b.link)?'target="_blank" rel="noopener"':''}><img src="${assetURL(b.image)}" alt="${esc(b.title||'عرض من نور')}" loading="${i?'lazy':'eager'}">${b.title?`<span>${esc(b.title)}</span>`:''}</a>`).join('')}</div></section>`:`<div class="home-banner">${h?'<img src="'+assetURL(h)+'" alt="نور للمجمدات والعطارة والمواد الغذائية">':'<div class="banner-fallback"><b>نور للمجمدات والعطارة</b><span>كل احتياجاتك في مكان واحد</span></div>'}</div>`}
       ${cats()}
       ${sec('عروض خاصة',l.filter(p=>p.sale_price))}
       <div class="products-heading"><h2>منتجاتنا</h2><a href="#search">عرض الكل</a></div>
