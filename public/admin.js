@@ -59,6 +59,25 @@ function form(kind,x={}){
     }
   };
 }
+
+function bannersView(){
+ let items=Array.isArray(S.settings.banners)?S.settings.banners.map(x=>({...x})):[],editing=-1;
+ const persist=()=>run(async()=>{await call('admin/settings','PUT',{banners:JSON.stringify(items)});await refresh();tab='عروض الواجهة';views[tab]();alert('تم تحديث عروض الواجهة بنجاح')});
+ const editor=(item,index)=>{
+  $('#banner-editor').innerHTML=`<form class="box" id="banner-form"><h3>${index<0?'إضافة عرض جديد':'تعديل العرض'}</h3><label>عنوان العرض (اختياري)<input name="title" maxlength="100" value="${esc(item.title)}" placeholder="مثال: عروض الأسبوع"></label><label>صورة العرض <input type="file" name="banner-file" accept="image/*"><input type="hidden" name="image" value="${esc(item.image)}"></label>${item.image?`<img src="${esc(item.image)}" style="width:100%;max-height:180px;object-fit:contain;border-radius:12px;margin:8px 0">`:''}<label>رابط عند الضغط (اختياري)<input name="link" value="${esc(item.link)}" placeholder="#search أو رابط صفحة"></label><div class="row" style="gap:8px"><button type="submit">حفظ العرض</button><button type="button" class="alt" id="cancel-banner">إلغاء</button></div><p id="banner-status" role="status"></p></form>`;
+  const f=$('#banner-form'),file=f.querySelector('[name="banner-file"]'),hidden=f.querySelector('[name="image"]'),status=$('#banner-status'),save=f.querySelector('[type="submit"]');
+  file.onchange=()=>run(async()=>{if(!file.files?.[0])return;save.disabled=true;status.textContent='جارٍ رفع الصورة...';try{hidden.value=await upload(file.files[0]);status.textContent='تم رفع الصورة'}catch(e){status.textContent='فشل رفع الصورة: '+e.message}finally{save.disabled=false}});
+  $('#cancel-banner').onclick=()=>{$('#banner-editor').innerHTML=''};
+  f.onsubmit=e=>{e.preventDefault();if(!hidden.value){status.textContent='ارفع صورة العرض أولًا';return}const next={title:f.elements.title.value.trim(),image:hidden.value,link:f.elements.link.value.trim()};if(index<0){if(items.length>=12){status.textContent='وصلت للحد الأقصى: 12 عرضًا';return}items.push(next)}else items[index]=next;persist()};
+ };
+ const render=()=>{
+  app.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><h2>عروض الواجهة</h2><small>أضف صور العروض التي تظهر في الشريط المتحرك أعلى المتجر.</small></div><button id="add-banner">إضافة عرض</button></div><div id="banner-list">${items.map((b,i)=>`<div class="box offer-admin-card"><img src="${esc(b.image)}" alt=""><div><b>${esc(b.title||'عرض بدون عنوان')}</b><p class="muted">${esc(b.link||'بدون رابط')}</p><button type="button" data-edit-banner="${i}" class="alt">تعديل</button> <button type="button" data-delete-banner="${i}" class="alt">حذف</button></div></div>`).join('')||'<div class="box">لا توجد عروض مضافة حتى الآن.</div>'}</div><p class="muted">يمكنك إضافة حتى 12 صورة. اسحب الصور بالجنب في المتجر لعرض باقي العروض.</p><div id="banner-editor"></div>`;
+  $('#add-banner').onclick=()=>editor({title:'',image:'',link:''},-1);
+  app.querySelectorAll('[data-edit-banner]').forEach(b=>b.onclick=()=>editor(items[+b.dataset.editBanner],+b.dataset.editBanner));
+  app.querySelectorAll('[data-delete-banner]').forEach(b=>b.onclick=()=>{const i=+b.dataset.deleteBanner;if(confirm('حذف هذا العرض من واجهة المتجر؟')){items.splice(i,1);persist()}});
+ };
+ render();
+}
 function list(kind){
   const l=S[kind];let query='';
   const render=()=>{const filtered=l.map((x,i)=>({x,i})).filter(({x})=>!query||[x.name,x.description].some(v=>String(v||'').toLocaleLowerCase('ar').includes(query.toLocaleLowerCase('ar'))));
@@ -74,10 +93,10 @@ const views={
   'الطلبات':()=>{app.innerHTML=A.orders.map(o=>`<div class="box"><b>${esc(o.no)}</b> | ${esc(o.created)} UTC<p>${esc(o.name)} — ${esc(o.phone)} — واتساب ${esc(o.whatsapp)}<br>${esc(o.gov)}، ${esc(o.city)}، ${esc(o.address)}<br>${esc(o.notes)}</p>${o.items.map(i=>`<div>${esc(i.name)}: ${fmtQty(i,i.qty)} × ${money(i.price)} = ${money(i.total)}</div>`).join('')}<p class="price">${money(o.total)}</p><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><select data-o="${esc(o.no)}">${A.statuses.map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select><button type="button" class="alt" data-del-order="${esc(o.no)}" style="background:#fee2e2;color:#991b1b">حذف الطلب</button></div></div>`).join('')||'<p>لا توجد طلبات بعد.</p>';app.querySelectorAll('[data-o]').forEach(s=>s.onchange=()=>run(async()=>{await call('admin/orders/'+encodeURIComponent(s.dataset.o),'PUT',{status:s.value});await refresh()}));app.querySelectorAll('[data-del-order]').forEach(b=>b.onclick=()=>{const no=b.dataset.delOrder;if(confirm('تأكيد حذف الطلب رقم '+no+' نهائيًا؟ سيتم حذف تفاصيله أيضًا ولا يمكن التراجع.'))run(async()=>{await call('admin/orders/'+encodeURIComponent(no),'DELETE');await refresh();alert('تم حذف الطلب بنجاح')})})},
   'المنتجات والعروض':()=>list('products'),'الأقسام':()=>list('categories'),
   'العملاء':()=>app.innerHTML=A.customers.map(c=>`<div class="box">${esc(c.name)} — ${esc(c.phone)} — ${c.n} طلب — ${money(c.total)}</div>`).join('')||'<p>لا يوجد عملاء بعد.</p>',
-  'الإعدادات':()=>form('settings',{...S.settings})
+  'الإعدادات':()=>form('settings',{...S.settings}),'عروض الواجهة':()=>bannersView()
 };
 function draw(){
-  const icons={'الإحصائيات':'▦','الطلبات':'▤','المنتجات والعروض':'▣','الأقسام':'▦','العملاء':'♙','الإعدادات':'⚙'};
+  const icons={'الإحصائيات':'▦','الطلبات':'▤','المنتجات والعروض':'▣','الأقسام':'▦','العملاء':'♙','الإعدادات':'⚙','عروض الواجهة':'🖼'};
   $('#tabs').innerHTML=Object.keys(views).map(t=>`<button type="button" class="admin-tab ${t===tab?'active':''}" aria-label="${t}"><span>${icons[t]}</span><small>${t}</small></button>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.getAttribute('aria-label');draw();views[tab]()});
   views[tab]();
