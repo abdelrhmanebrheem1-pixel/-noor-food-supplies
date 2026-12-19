@@ -14,8 +14,13 @@ const text=(v,n,req=true)=>{v=String(v??'').trim();if(req&&!v)throw new Bad('ي�
 const int=(v,min=0)=>{v=Number(v);if(!Number.isInteger(v)||v<min||v>1e9)throw new Bad('قيمة رقمية غير صحيحة');return v};
 const img=v=>{v=String(v||'');if(v&&!/^\/api\/img\/\d+$/.test(v))throw new Bad('صورة غير صالحة');return v};
 const STATUS=['جديد','قيد المراجعة','جارٍ التجهيز','جاهز للتسليم','تم التسليم','ملغي'];
-const SETTINGS=['hero','phone','whatsapp','address','about','delivery'];
+const SETTINGS=['hero','phone','whatsapp','address','about','delivery','banners'];
 const settings=async db=>Object.fromEntries((await db.prepare('SELECT key,value FROM settings').all()).results.map(r=>[r.key,r.value]));
+const validateBanners=v=>{
+ let a;try{a=JSON.parse(String(v||'[]'))}catch{throw new Bad('بيانات العروض غير صحيحة')}
+ if(!Array.isArray(a)||a.length>12)throw new Bad('يمكن إضافة 12 عرضًا كحد أقصى');
+ return JSON.stringify(a.map(x=>({title:text(x.title||'',100,false),image:img(x.image),link:text(x.link||'',500,false)})).filter(x=>x.image));
+};
 const all=async(db,q,...a)=>(await db.prepare(q).bind(...a).all()).results;
 
 async function order(b,db,customer){
@@ -74,7 +79,7 @@ async function api(req,env,url){
     if(+req.headers.get('content-length')>2e6)throw new Bad('الحجم أكبر من المسموح',413);
   }
   const body=m==='POST'||m==='PUT'?await req.json().catch(()=>{throw new Bad('بيانات غير صالحة')}):{};
-  if(a==='store'&&m==='GET'){const products=await all(db,"SELECT p.*,COALESCE((SELECT SUM(CASE WHEN i.sale_type='weight' THEN i.qty/1000.0 ELSE i.qty END) FROM order_items i JOIN orders o ON o.no=i.order_no WHERE i.product_id=p.id AND o.status!='ملغي'),0) sold FROM products p ORDER BY p.id DESC");products.forEach(p=>{try{p.variants=p.variants_json?JSON.parse(p.variants_json):[]}catch{p.variants=[]}});return json({settings:await settings(db),categories:await all(db,'SELECT * FROM categories ORDER BY sort,id'),products})}
+  if(a==='store'&&m==='GET'){const products=await all(db,"SELECT p.*,COALESCE((SELECT SUM(CASE WHEN i.sale_type='weight' THEN i.qty/1000.0 ELSE i.qty END) FROM order_items i JOIN orders o ON o.no=i.order_no WHERE i.product_id=p.id AND o.status!='ملغي'),0) sold FROM products p ORDER BY p.id DESC");products.forEach(p=>{try{p.variants=p.variants_json?JSON.parse(p.variants_json):[]}catch{p.variants=[]}});const cfg=await settings(db);try{cfg.banners=JSON.parse(cfg.banners||'[]');if(!Array.isArray(cfg.banners))cfg.banners=[]}catch{cfg.banners=[]}return json({settings:cfg,categories:await all(db,'SELECT * FROM categories ORDER BY sort,id'),products})}
   if(a==='img'&&m==='GET'){
     const r=await db.prepare('SELECT mime,data FROM images WHERE id=?').bind(+b).first();
     if(!r)throw new Bad('غير موجود',404);
@@ -121,7 +126,7 @@ if(a==='orders'&&m==='POST')return json(await order(body,db,await customerSessio
     return json({url:'/api/img/'+r.meta.last_row_id});
   }
   if(b==='settings'&&m==='PUT'){
-    await db.batch(SETTINGS.filter(k=>k in body).map(k=>db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k,k==='hero'?img(body[k]):text(body[k],500,false))));
+    await db.batch(SETTINGS.filter(k=>k in body).map(k=>db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k,k==='hero'?img(body[k]):k==='banners'?validateBanners(body[k]):text(body[k],500,false))));
     return json({ok:1});
   }
   if(b==='orders'&&m==='PUT'){
