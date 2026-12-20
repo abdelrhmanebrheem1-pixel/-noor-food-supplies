@@ -80,7 +80,7 @@ function route(){
       <a class="search-entry" href="#search"><span>⌕</span><input class="wide" placeholder="ابحث عن لحوم، عطارة، مواد غذائية..." readonly><b>بحث</b></a>
       ${banners.length?`<section class="offer-slider-wrap"><div class="offer-slider" aria-label="عروض المتجر">${banners.map((b,i)=>`<a class="offer-slide" href="${b.link?esc(b.link):'#search'}" ${b.link&&/^https?:/.test(b.link)?'target="_blank" rel="noopener"':''}><img src="${assetURL(b.image)}" alt="${esc(b.title||'عرض من نور')}" loading="${i?'lazy':'eager'}">${b.title?`<span>${esc(b.title)}</span>`:''}</a>`).join('')}</div></section>`:`<div class="home-banner">${h?'<img src="'+assetURL(h)+'" alt="نور للمجمدات والعطارة والمواد الغذائية">':'<div class="banner-fallback"><b>نور للمجمدات والعطارة</b><span>كل احتياجاتك في مكان واحد</span></div>'}</div>`}
       ${cats()}
-      ${sec('عروض خاصة',l.filter(p=>p.sale_price))}
+      <section id="offers">${sec('عروض خاصة',l.filter(p=>p.sale_price))}</section>
       <div class="products-heading"><h2>منتجاتنا</h2><a href="#search">عرض الكل</a></div>
       ${cards(l)}
       <section class="about-panel"><div><span class="section-kicker">من نحن</span><h2>نور… اختيارك اليومي للمنتجات الغذائية</h2><p>${esc(s.about||'نوفر لك مجموعة متنوعة من المجمدات والعطارة والمواد الغذائية لتجد احتياجاتك بسهولة.')}</p><p>${esc(s.delivery||'اطلب بسهولة وتابع طلبك من خلال الموقع.')}</p><a class="btn" href="#search">ابدأ التسوق</a></div><div class="about-mark">NOOR<br><small>FOOD SUPPLIES</small></div></section>`;
