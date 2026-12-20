@@ -222,3 +222,18 @@ html:not(.admin) body header .header-actions #tel{font-size:11px;color:#8c2025;m
 .offer-slide img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
 #offers{scroll-margin-top:90px}
 @media(max-width:600px){.offer-slide{aspect-ratio:16/8;min-height:130px;border-radius:14px}}
+
+
+/* Dedicated offer section with direct WhatsApp ordering */
+.offers-section{margin:24px 0 30px;padding:16px 13px;border:1px solid #eadfc9;border-radius:19px;background:linear-gradient(180deg,#fffdf7,#fff)}
+.offers-heading{text-align:center;margin:0 auto 15px}
+.offers-heading>span{display:inline-block;color:#9b792f;font-size:11px;font-weight:900;letter-spacing:.5px}
+.offers-heading h2{justify-content:center;margin:3px 0 2px;color:#8d2025}
+.offers-heading h2:after{display:none}
+.offers-heading p{margin:0;color:#716c60;font-size:12px}
+.offer-products{grid-template-columns:repeat(2,minmax(0,1fr))}
+.offer-product .pic{object-fit:contain;background:#fff}
+.offer-product>div{min-height:76px}
+.offer-product>div small{color:#7a766c;font-size:11px}
+.offer-product .offer-order{display:block;text-align:center;margin:0 8px 10px;padding:9px 5px;border-radius:9px;background:#16834e;box-shadow:none;font-size:12px}
+@media(min-width:700px){.offer-products{grid-template-columns:repeat(3,minmax(0,1fr))}}
