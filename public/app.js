@@ -14,6 +14,11 @@ const pic=(src,alt)=>src?`<img class="pic" loading="lazy" src="${assetURL(src)}"
 const tag=p=>p.variants?.length?`<span class="price">يبدأ من ${money(price(p))}</span>`:`<span class="price">${money(price(p))}</span>${p.sale_price?`<s>${money(p.price)}</s>`:''} / ${esc(p.unit_label)}`;
 const cards=l=>l.length?`<div class="grid">${l.map(p=>`<article class="card"><a href="#p/${p.id}">${pic(p.image,p.name)}<div><b>${esc(p.name)}</b><br>${tag(p)}</div></a><button onclick="location.hash='p/${p.id}'" ${p.available?'':'disabled'}>${p.available?'اختر الكمية':'غير متوفر'}</button></article>`).join('')}</div>`:'<p>لا توجد منتجات مطابقة.</p>';
 const sec=(t,l)=>l.length?`<h2>${t}</h2>${cards(l)}`:'';
+const offerCards=l=>l.length?`<div class="grid offer-products">${l.map(p=>{
+const wa=D.settings.whatsapp?.replace(/\\D/g,'');
+const msg='السلام عليكم، عايز أطلب عرض: '+p.name+' بسعر '+money(p.sale_price)+' للمنتج.';
+return `<article class="card offer-product">${pic(p.image,p.name)}<div><b>${esc(p.name)}</b><br><span class="price">${money(p.sale_price)}</span> <s>${money(p.price)}</s><br><small>${p.available?'العرض متاح الآن':'غير متوفر حالياً'}</small></div>${wa&&p.available?`<a class="btn offer-order" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">اطلب العرض واتساب</a>`:`<button disabled>غير متوفر</button>`}</article>`
+}).join('')}</div>`:'<p class="offers-empty">لا توجد عروض متاحة حالياً.</p>';
 const catEmoji=n=>/لحم|دجاج|فراخ|مجمد/.test(n)?'🥩':/عطار|توابل|بهار/.test(n)?'🫙':/خضار/.test(n)?'🥬':/فاكه/.test(n)?'🍎':/زيت/.test(n)?'🫒':/أرز|حبوب|بقول/.test(n)?'🌾':/عرض/.test(n)?'🏷️':'🛒';
 const cats=()=>`<section class="category-strip"><div class="category-heading"><b>تسوق حسب القسم</b><a href="#cats">عرض الكل</a></div><div class="category-scroll">${D.categories.map(c=>`<a class="category-item" href="#c/${c.id}"><span class="category-icon">${c.image?`<img src="${assetURL(c.image)}" alt="${esc(c.name)}">`:catEmoji(c.name)}</span><b>${esc(c.name)}</b></a>`).join('')}</div></section>`;
 function search(cat=''){
@@ -80,7 +85,7 @@ function route(){
       <a class="search-entry" href="#search"><span>⌕</span><input class="wide" placeholder="ابحث عن لحوم، عطارة، مواد غذائية..." readonly><b>بحث</b></a>
       ${banners.length?`<section class="offer-slider-wrap"><div class="offer-slider" aria-label="عروض المتجر">${banners.map((b,i)=>`<a class="offer-slide" href="#offers" aria-label="انتقل إلى قسم العروض"><img src="${assetURL(b.image)}" alt="${esc(b.title||'عرض من نور')}" loading="${i?'lazy':'eager'}">${b.title?`<span>${esc(b.title)}</span>`:''}</a>`).join('')}</div></section>`:`<div class="home-banner">${h?'<img src="'+assetURL(h)+'" alt="نور للمجمدات والعطارة والمواد الغذائية">':'<div class="banner-fallback"><b>نور للمجمدات والعطارة</b><span>كل احتياجاتك في مكان واحد</span></div>'}</div>`}
       ${cats()}
-      <section id="offers">${sec('عروض خاصة',l.filter(p=>p.sale_price))}</section>
+      <section id="offers" class="offers-section"><div class="offers-heading"><span>اختيارات نور المميزة</span><h2>عروض خاصة</h2><p>اضغط على «اطلب العرض واتساب» لإرسال طلبك مباشرة.</p></div>${offerCards(l.filter(p=>p.sale_price))}</section>
       <div class="products-heading"><h2>منتجاتنا</h2><a href="#search">عرض الكل</a></div>
       ${cards(l)}
       <section class="about-panel"><div><span class="section-kicker">من نحن</span><h2>نور… اختيارك اليومي للمنتجات الغذائية</h2><p>${esc(s.about||'نوفر لك مجموعة متنوعة من المجمدات والعطارة والمواد الغذائية لتجد احتياجاتك بسهولة.')}</p><p>${esc(s.delivery||'اطلب بسهولة وتابع طلبك من خلال الموقع.')}</p><a class="btn" href="#search">ابدأ التسوق</a></div><div class="about-mark">NOOR<br><small>FOOD SUPPLIES</small></div></section>`;
