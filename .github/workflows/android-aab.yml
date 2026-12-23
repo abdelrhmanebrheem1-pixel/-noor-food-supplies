@@ -41,11 +41,11 @@ jobs:
       - name: Add Android platform and generate branded launcher icons
         run: |
           npx cap add android
+          npx cap sync android
           sudo apt-get update
           sudo apt-get install -y imagemagick fonts-noto-core
           fc-cache -f
           bash scripts/generate-android-icons.sh
-          npx cap sync android
 
       - name: Configure Android SDK and release signing
         run: node scripts/configure-android-release.mjs
