@@ -42,7 +42,8 @@ jobs:
         run: |
           npx cap add android
           sudo apt-get update
-          sudo apt-get install -y imagemagick
+          sudo apt-get install -y imagemagick fonts-noto-core
+          fc-cache -f
           bash scripts/generate-android-icons.sh
           npx cap sync android
 
