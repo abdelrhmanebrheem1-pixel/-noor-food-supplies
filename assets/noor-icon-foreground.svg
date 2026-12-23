@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<g transform="translate(512 480)" stroke="#FFF8E8" stroke-width="46" stroke-linecap="round" fill="none">
-<path d="M0 -300V300M-260 -150L260 150M-260 150L260 -150"/>
-<path d="M0 -300l-65 70m65-70 65 70M0 300l-65-70m65 70 65-70"/>
-<path d="M-260 -150l96 2m-96-2 32 88M260 150l-96-2m96 2-32-88"/>
-<path d="M-260 150l32-88m-32 88 96-2M260 -150l-32 88m32-88-96 2"/>
+<g transform="translate(512 250)" stroke="#1698C5" stroke-width="34" stroke-linecap="round" fill="none">
+ <path d="M0 -170V170M-147 -85L147 85M-147 85L147 -85"/>
+ <path d="M0 -170l-40 44m40-44 40 44M0 170l-40-44m40 44 40-44"/>
+ <path d="M-147 -85l56 2m-56-2 20 53M147 85l-56-2m56 2-20-53"/>
+ <path d="M-147 85l20-53m-20 53 56-2M147 -85l-20 53m20-53-56 2"/>
 </g>
-<path d="M650 740c-135 24-222-36-250-151 117-25 222 25 250 151Z" fill="#D8B66A"/>
-<path d="M420 589c84 32 153 88 210 169" fill="none" stroke="#FFF8E8" stroke-width="22" stroke-linecap="round"/>
+<text x="512" y="600" text-anchor="middle" direction="rtl" unicode-bidi="bidi-override" font-family="Noto Sans Arabic, Noto Naskh Arabic, sans-serif" font-size="178" font-weight="900" fill="#075A45">نور</text>
+<text x="512" y="770" text-anchor="middle" direction="rtl" unicode-bidi="bidi-override" font-family="Noto Sans Arabic, Noto Naskh Arabic, sans-serif" font-size="112" font-weight="900" fill="#075A45">للمجمدات</text>
 </svg>
