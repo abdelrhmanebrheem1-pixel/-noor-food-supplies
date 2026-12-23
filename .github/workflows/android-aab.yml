@@ -51,6 +51,14 @@ jobs:
           echo "=== Android manifest icon references ==="
           grep -nE 'android:(icon|roundIcon)' android/app/src/main/AndroidManifest.xml || true
 
+      - name: Upload generated launcher icons for verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOOR-LAUNCHER-ICONS
+          path: android/app/src/main/res/mipmap-*/ic_launcher*.png
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Configure Android SDK and release signing
         run: node scripts/configure-android-release.mjs
 
@@ -79,14 +87,6 @@ jobs:
           jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
           $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
           $ANDROID_HOME/build-tools/36.0.0/aapt dump badging app/build/outputs/apk/release/app-release.apk | grep -E 'application:|application-icon|application-label'
-
-      - name: Upload generated launcher icons for verification
-        uses: actions/upload-artifact@v4
-        with:
-          name: NOOR-LAUNCHER-ICONS
-          path: android/app/src/main/res/mipmap-*/ic_launcher*.png
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Upload Android APK for direct installation
         uses: actions/upload-artifact@v4
