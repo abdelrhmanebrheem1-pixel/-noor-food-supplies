@@ -72,7 +72,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease --no-daemon
           jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
-          apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
+          $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
 
       - name: Upload Android APK for direct installation
         uses: actions/upload-artifact@v4
