@@ -6,7 +6,7 @@ test -s "$LOGO"
 mkdir -p "$RES"/mipmap-mdpi "$RES"/mipmap-hdpi "$RES"/mipmap-xhdpi "$RES"/mipmap-xxhdpi "$RES"/mipmap-xxxhdpi "$RES"/mipmap-anydpi-v26 "$RES"/values
 
 # Render the SVG explicitly with librsvg first; ImageMagick then handles only PNGs.
-rsvg-convert --width 1024 --height 1024 "$LOGO" > /tmp/noor-icon-full.png
+inkscape "$LOGO" --export-type=png --export-filename=/tmp/noor-icon-full.png --export-width=1024 --export-height=1024
 identify /tmp/noor-icon-full.png
 for spec in "mdpi 48 108" "hdpi 72 162" "xhdpi 96 216" "xxhdpi 144 324" "xxxhdpi 192 432"; do
   read -r density legacy foreground <<< "$spec"
