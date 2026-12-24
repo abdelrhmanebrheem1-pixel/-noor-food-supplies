@@ -6,7 +6,7 @@ const assetURL=p=>p&&p.startsWith('/api/')?API_BASE+p:p;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=k=>{try{return JSON.parse(localStorage[k])||[]}catch{return[]}};
 let D,cart=load('cart'),customer=null;
-const save=()=>{localStorage.cart=JSON.stringify(cart);$('#count').textContent=cart.length||''};
+const save=()=>{localStorage.cart=JSON.stringify(cart);$('#count').textContent=cart.length||'';if(window.__noorRefreshCart)window.__noorRefreshCart()};
 const P=id=>D.products.find(p=>p.id==id);
 const price=p=>p.variants?.length?Math.min(...p.variants.map(v=>v.price)):(p.sale_price||p.price);
 const itemPrice=(p,label)=>p.variants?.length?(p.variants.find(v=>v.label===label)?.price??p.variants[0].price):price(p);
@@ -71,7 +71,7 @@ function viewCart(){
     }catch(x){$('#err').textContent=x.message;btn.disabled=false}};
 }
 function route(){
-  app.oninput=null;const [r,id]=location.hash.slice(1).split('/');scrollTo(0,0);
+  app.oninput=null;const [r,id]=location.hash.slice(1).split('/');scrollTo(0,0);window.clearInterval(window.__noorSliderTimer);const f=$('#home-cart-float');if(f)f.hidden=true;
   if(r==='p')detail(P(id));else if(r==='c')search(id);else if(r==='search')search();else if(r==='cats')app.innerHTML=cats();else if(r==='cart')viewCart();
   else if(r==='mine')app.innerHTML='<h2>طلباتي من هذا الجهاز</h2>'+(load('mine').map(o=>`<div class="box">${esc(o.no)} — ${money(o.total)}</div>`).join('')||'<p>لا توجد طلبات بعد.</p>');
   else{
@@ -86,5 +86,16 @@ function route(){
       <section class="about-panel"><div><span class="section-kicker">من نحن</span><h2>نور… اختيارك اليومي للمنتجات الغذائية</h2><p>${esc(s.about||'نوفر لك مجموعة متنوعة من المجمدات والعطارة والمواد الغذائية لتجد احتياجاتك بسهولة.')}</p><p>${esc(s.delivery||'اطلب بسهولة وتابع طلبك من خلال الموقع.')}</p><a class="btn" href="#search">ابدأ التسوق</a></div><div class="about-mark">NOOR<br><small>FOOD SUPPLIES</small></div></section>`;
 
   }
+  enhanceHome();
 }
+function enhanceHome(){
+  const home=!location.hash||location.hash==='#';
+  if(!home)return;
+  app.querySelectorAll('.grid').forEach(g=>g.classList.add('home-product-row'));
+  const slider=$('.offer-slider');
+  if(slider&&slider.children.length>1){let i=0;window.clearInterval(window.__noorSliderTimer);window.__noorSliderTimer=window.setInterval(()=>{i=(i+1)%slider.children.length;const el=slider.children[i];slider.scrollTo({left:el.offsetLeft-slider.offsetLeft,behavior:'smooth'});},4500)}
+  let floater=$('#home-cart-float');if(!floater){floater=document.createElement('a');floater.id='home-cart-float';floater.href='#cart';document.body.appendChild(floater)}
+  const refresh=()=>{floater.innerHTML='🛒 '+cart.length+' منتجات <b>إجمالي الطلب '+money(cartTotal())+'</b><strong>عرض السلة ←</strong>';floater.hidden=cart.length===0};refresh();window.__noorRefreshCart=refresh;
+}
+function cartTotal(){return cart.reduce((sum,i)=>{const p=P(i.id);return sum+(p?lineTotal(p.sale_type,itemPrice(p,i.variant_label),i.qty):0)},0)}
 fetch(apiURL('/api/store'),{credentials:'include'}).then(r=>r.ok?r.json():Promise.reject()).then(async d=>{D=d;try{const cr=await fetch(apiURL('/api/customer/me'),{credentials:'include'});if(cr.ok)customer=(await cr.json()).customer}catch{}const s=d.settings;$('#tel').textContent=s.phone||'';$('#tel').href='tel:'+(s.phone||'');$('#foot').innerHTML=`<p>${esc(s.about)}</p><h3 style="color:var(--au);margin:18px 0 6px">خدمة العملاء</h3><p style="margin-top:0"><a href="tel:01000392503" aria-label="اتصل بخدمة العملاء على 01000392503" dir="ltr" style="display:inline-block;font-weight:700;font-size:1.15em">01000392503</a></p><p>${esc(s.address)}<br>${esc(s.delivery)}</p><p><a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></p>`;save();onhashchange=route;route()}).catch(()=>app.textContent='تعذّر تحميل المتجر، أعد المحاولة.');
