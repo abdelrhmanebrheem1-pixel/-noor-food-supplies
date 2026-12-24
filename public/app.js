@@ -81,6 +81,7 @@ function route(){
       ${banners.length?`<section class="offer-slider-wrap"><div class="offer-slider" aria-label="عروض المتجر">${banners.map((b,i)=>`<a class="offer-slide" href="#offers" aria-label="انتقل إلى قسم العروض"><img src="${assetURL(b.image)}" alt="${esc(b.title||'عرض من نور')}" loading="${i?'lazy':'eager'}">${b.title?`<span>${esc(b.title)}</span>`:''}</a>`).join('')}</div></section>`:`<div class="home-banner">${h?'<img src="'+assetURL(h)+'" alt="نور للمجمدات والعطارة والمواد الغذائية">':'<div class="banner-fallback"><b>نور للمجمدات والعطارة</b><span>كل احتياجاتك في مكان واحد</span></div>'}</div>`}
       ${cats()}
       <section id="offers">${sec('عروض خاصة',l.filter(p=>p.sale_price))}</section>
+      ${sec('منتجات مميزة',l.filter(p=>p.featured))}
       <div class="products-heading"><h2>منتجاتنا</h2><a href="#search">عرض الكل</a></div>
       ${cards(l)}
       <section class="about-panel"><div><span class="section-kicker">من نحن</span><h2>نور… اختيارك اليومي للمنتجات الغذائية</h2><p>${esc(s.about||'نوفر لك مجموعة متنوعة من المجمدات والعطارة والمواد الغذائية لتجد احتياجاتك بسهولة.')}</p><p>${esc(s.delivery||'اطلب بسهولة وتابع طلبك من خلال الموقع.')}</p><a class="btn" href="#search">ابدأ التسوق</a></div><div class="about-mark">NOOR<br><small>FOOD SUPPLIES</small></div></section>`;
@@ -91,7 +92,7 @@ function route(){
 function enhanceHome(){
   const home=!location.hash||location.hash==='#';
   if(!home)return;
-  app.querySelectorAll('.grid').forEach(g=>g.classList.add('home-product-row'));
+  app.querySelectorAll('.grid').forEach(g=>{g.classList.add('home-product-row');g.querySelectorAll('.card').forEach(card=>card.classList.add('home-product-card'))});
   const slider=$('.offer-slider');
   if(slider&&slider.children.length>1){let i=0;window.clearInterval(window.__noorSliderTimer);window.__noorSliderTimer=window.setInterval(()=>{i=(i+1)%slider.children.length;const el=slider.children[i];slider.scrollTo({left:el.offsetLeft-slider.offsetLeft,behavior:'smooth'});},4500)}
   let floater=$('#home-cart-float');if(!floater){floater=document.createElement('a');floater.id='home-cart-float';floater.href='#cart';document.body.appendChild(floater)}
