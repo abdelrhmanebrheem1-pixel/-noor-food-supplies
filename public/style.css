@@ -294,3 +294,54 @@ html:not(.admin) body header .header-actions #tel{font-size:11px;color:#8c2025;m
   html:not(.admin) body .category-icon{width:76px;height:76px;border-radius:15px}
   html:not(.admin) body .category-item b{max-width:none;font-size:13px}
 }
+
+
+/* Noor app-like home screen inspired by the supplied reference */
+html:not(.admin) body{padding-bottom:112px}
+html:not(.admin) body .category-scroll{
+ display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:8px 2px 14px;
+ scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none
+}
+html:not(.admin) body .category-scroll::-webkit-scrollbar,
+html:not(.admin) body .home-product-row::-webkit-scrollbar{display:none}
+html:not(.admin) body .category-item{
+ flex:0 0 104px;min-width:104px;min-height:120px;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:8px;padding:10px 6px;background:#fff;
+ border:1px solid #eee5d9;border-radius:15px;scroll-snap-align:start;box-shadow:0 3px 12px #2c1b0a0a
+}
+html:not(.admin) body .category-icon{width:72px;height:72px;flex:0 0 72px;border-radius:13px;overflow:hidden}
+html:not(.admin) body .category-icon img{width:100%;height:100%;object-fit:cover}
+html:not(.admin) body .category-item b{font-size:12px;line-height:1.4;text-align:center}
+html:not(.admin) body .home-product-row{
+ display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 14px;
+ scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none
+}
+html:not(.admin) body .home-product-card{flex:0 0 158px;min-width:158px;scroll-snap-align:start}
+html:not(.admin) body .home-product-card .pic{aspect-ratio:1/1;object-fit:contain;background:#f8f8f5}
+html:not(.admin) body .home-product-card>div{padding:8px 9px;min-height:62px}
+html:not(.admin) body .home-product-card>div b{font-size:12px;line-height:1.45}
+html:not(.admin) body .home-product-card button{margin:0 8px 9px;padding:8px 5px;font-size:12px}
+html:not(.admin) body .home-section{margin:18px 0 24px}
+html:not(.admin) body .home-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+html:not(.admin) body .home-section-head h2{margin:12px 0;font-size:19px}
+html:not(.admin) body .home-section-head>a,.category-heading>a,.products-heading>a{color:#8d2025;font-size:12px;font-weight:800;white-space:nowrap}
+html:not(.admin) body .search-entry{position:sticky;top:72px;z-index:5;background:#f4f4f4;border:1px solid #eee;border-radius:12px;margin:8px 0 12px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+html:not(.admin) body .search-entry input{background:transparent;border:0;min-height:32px;padding:2px}
+html:not(.admin) body .offer-slider-wrap{margin:12px 0 18px}
+html:not(.admin) body .offer-slide{border-radius:12px;box-shadow:0 4px 14px #00000012}
+html:not(.admin) body .slider-dots{display:flex;justify-content:center;gap:6px;margin-top:5px}
+html:not(.admin) body .slider-dots button{width:7px;height:7px;padding:0;border-radius:50%;background:#d7d7d0;box-shadow:none}
+html:not(.admin) body .slider-dots button.active{width:20px;border-radius:8px;background:#8d2025}
+html:not(.admin) body #home-cart-float{
+ position:fixed;z-index:20;bottom:calc(66px + env(safe-area-inset-bottom));left:12px;right:12px;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;
+ border-radius:15px;background:#ed3155;color:#fff;box-shadow:0 6px 20px #8d202544;font-size:12px;font-weight:800
+}
+html:not(.admin) body #home-cart-float[hidden]{display:none}
+html:not(.admin) body #home-cart-float b{color:#fff;font-size:12px}
+html:not(.admin) body #home-cart-float strong{white-space:nowrap}
+html:not(.admin) body nav{z-index:25;background:#fff;border-top:1px solid #e9e5dc;box-shadow:0 -4px 16px #00000009}
+@media(min-width:700px){
+ html:not(.admin) body .home-product-card{flex-basis:190px;min-width:190px}
+ html:not(.admin) body .category-item{flex-basis:120px;min-width:120px}
+}
