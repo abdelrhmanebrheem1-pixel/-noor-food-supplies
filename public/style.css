@@ -345,3 +345,51 @@ html:not(.admin) body nav{z-index:25;background:#fff;border-top:1px solid #e9e5d
  html:not(.admin) body .home-product-card{flex-basis:190px;min-width:190px}
  html:not(.admin) body .category-item{flex-basis:120px;min-width:120px}
 }
+
+
+/* Noor home categories: fixed 3-column grid instead of horizontal carousel */
+html:not(.admin) body .category-scroll{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  overflow:visible;
+  padding:2px 2px 10px;
+  scroll-snap-type:none;
+}
+html:not(.admin) body .category-item{
+  min-width:0;
+  width:auto;
+  flex:none;
+  padding:12px 7px 10px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  text-align:center;
+  background:#fff;
+  border:1px solid #e9e3d7;
+  border-radius:17px;
+  box-shadow:0 3px 12px #30200b0c;
+}
+html:not(.admin) body .category-icon{
+  width:min(100%,84px);
+  height:auto;
+  aspect-ratio:1;
+  border-radius:15px;
+  font-size:30px;
+}
+html:not(.admin) body .category-item b{
+  max-width:100%;
+  min-height:2.8em;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:12px;
+  line-height:1.45;
+}
+@media(max-width:360px){
+  html:not(.admin) body .category-scroll{gap:8px}
+  html:not(.admin) body .category-item{padding:9px 4px}
+  html:not(.admin) body .category-item b{font-size:11px}
+}
