@@ -94,7 +94,7 @@ function enhanceHome(){
   if(!home)return;
   app.querySelectorAll('.grid').forEach(g=>{g.classList.add('home-product-row');g.querySelectorAll('.card').forEach(card=>card.classList.add('home-product-card'))});
   const slider=$('.offer-slider');
-  if(slider&&slider.children.length>1){let i=0;window.clearInterval(window.__noorSliderTimer);window.__noorSliderTimer=window.setInterval(()=>{i=(i+1)%slider.children.length;const el=slider.children[i];slider.scrollTo({left:el.offsetLeft-slider.offsetLeft,behavior:'smooth'});},4500)}
+  if(slider&&slider.children.length>1){let i=0;window.clearInterval(window.__noorSliderTimer);window.__noorSliderTimer=window.setInterval(()=>{i=(i+1)%slider.children.length;const el=slider.children[i];slider.scrollTo({left:el.offsetLeft-slider.offsetLeft,behavior:'smooth'});},2600)}
   let floater=$('#home-cart-float');if(!floater){floater=document.createElement('a');floater.id='home-cart-float';floater.href='#cart';document.body.appendChild(floater)}
   const refresh=()=>{floater.innerHTML='🛒 '+cart.length+' منتجات <b>إجمالي الطلب '+money(cartTotal())+'</b><strong>عرض السلة ←</strong>';floater.hidden=cart.length===0};refresh();window.__noorRefreshCart=refresh;
 }
