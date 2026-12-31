@@ -116,7 +116,7 @@ if(a==='orders'&&m==='POST')return json(await order(body,db,await customerSessio
     const items=await all(db,'SELECT * FROM order_items WHERE order_no IN (SELECT no FROM orders ORDER BY created DESC LIMIT 300)');
     orders.forEach(o=>o.items=items.filter(i=>i.order_no===o.no));
     const stats=await db.prepare("SELECT COUNT(*) orders,COALESCE(SUM(CASE WHEN status='تم التسليم' THEN total END),0) sales,COALESCE(SUM(status='جديد'),0) fresh FROM orders").first();
-    const customers=await all(db,"SELECT c.id,c.name,c.phone,COUNT(o.no) n,COALESCE(SUM(CASE WHEN o.status!='ملغي' THEN o.total ELSE 0 END),0) total FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY n DESC LIMIT 300");
+    const customers=await all(db,"SELECT c.id,c.name,c.phone,COUNT(o.no) n,COALESCE(SUM(CASE WHEN o.status!='ملغي' THEN o.total ELSE 0 END),0) total FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY c.id ASC LIMIT 300");
     return json({orders,stats,customers,statuses:STATUS});
   }
   if(b==='upload'&&m==='POST'){
