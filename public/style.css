@@ -218,8 +218,8 @@ html:not(.admin) body header .header-actions #tel{font-size:11px;color:#8c2025;m
 
 /* Offer banners: show complete artwork and link to offers */
 .offer-slider-wrap{margin:14px 0 24px}
-.offer-slide{flex:0 0 100%;width:100%;max-width:none;aspect-ratio:16/7;background:#fff;display:flex;align-items:center;justify-content:center;scroll-snap-align:center}
-.offer-slide img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+.offer-slide{flex:0 0 100%;width:100%;max-width:none;aspect-ratio:16/7;background:#fff;display:block;scroll-snap-align:center}
+.offer-slide img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 #offers{scroll-margin-top:90px}
 @media(max-width:600px){.offer-slide{aspect-ratio:16/8;min-height:130px;border-radius:14px}}
 
