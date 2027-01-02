@@ -66,8 +66,22 @@ function viewCart(){
   $('form').onsubmit=async e=>{e.preventDefault();const btn=$('form button');btn.disabled=true;
     try{const r=await fetch(apiURL('/api/orders'),{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.target)),items:cart})}),o=await r.json();if(!r.ok)throw Error(o.error);
       cart=[];save();localStorage.mine=JSON.stringify([{no:o.no,total:o.total},...load('mine')]);
-      const wa=D.settings.whatsapp?.replace(/\D/g,'');
-      app.innerHTML=`<div class="box"><h1>تم تأكيد طلبك ✓</h1><p>رقم الطلب: <b>${o.no}</b></p>${o.items.map(i=>`<p>${esc(i.name)} — ${fmtQty(i,i.qty)} — ${money(i.total)}</p>`).join('')}<p class="scale">${money(o.total)}</p>${wa?`<a class="btn" href="https://wa.me/${wa}?text=${encodeURIComponent('طلب رقم '+o.no)}">تواصل عبر واتساب</a>`:''}</div>`;
+      const wa=D.settings.whatsapp?.replace(/\\D/g,'');
+      const detail=await fetch(apiURL('/api/customer/me'),{credentials:'include'}).then(r=>r.ok?r.json():null).catch(()=>null);
+      const address=detail?.addresses?.find(x=>x.is_default)||detail?.addresses?.[0];
+      const message=[
+        'طلب جديد من متجر نور للمجمدات',
+        'رقم الطلب: '+o.no,
+        'العميل: '+(customer?.name||''),
+        'الهاتف: '+(customer?.phone||''),
+        address?'العنوان: '+[address.governorate,address.city,address.address].filter(Boolean).join(' - '):'',
+        'تفاصيل الطلب:',
+        ...o.items.map(i=>'• '+i.name+' — '+fmtQty(i,i.qty)+' — '+money(i.total)),
+        'الإجمالي: '+money(o.total)
+      ].filter(Boolean).join('\\n');
+      const waUrl=wa?'https://wa.me/'+wa+'?text='+encodeURIComponent(message):'';
+      app.innerHTML=`<div class="box"><h1>تم تأكيد طلبك ✓</h1><p>رقم الطلب: <b>${o.no}</b></p><p class="scale">${money(o.total)}</p>${waUrl?'<p>جاري فتح واتساب لإرسال تفاصيل طلبك إلى المتجر…</p><a class="btn" id="send-order-whatsapp" href="'+waUrl+'">فتح واتساب وإرسال الطلب</a>':''}</div>`;
+      if(waUrl)location.href=waUrl;
     }catch(x){$('#err').textContent=x.message;btn.disabled=false}};
 }
 function route(){
